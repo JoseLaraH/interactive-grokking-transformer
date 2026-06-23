@@ -70,6 +70,8 @@ const svgNamespace = "http://www.w3.org/2000/svg";
     const outputCells = [...document.querySelectorAll(".output-cell")];
     const outputResultCell = document.querySelector("#output-result-cell");
     const outputResultLabel = document.querySelector("#output-result-label");
+    const languageSwitcherLabel = document.querySelector("#language-switcher-label");
+    const languageButtons = [...document.querySelectorAll("[data-lang-choice]")];
     const selectedTokenRows = new Map([["147", "312"]]);
     const tokenValueByRow = new Map([
       ["69", 0],
@@ -82,6 +84,9 @@ const svgNamespace = "http://www.w3.org/2000/svg";
       ["286", 112],
       ["312", 113],
     ]);
+    const languageStorageKey = "grokking-language";
+    let activeLanguage =
+      window.localStorage.getItem(languageStorageKey) === "en" ? "en" : "es";
     let finalizeTimer = null;
     let embeddingTransitionTimer = null;
     let embeddingIsCompact = false;
@@ -146,6 +151,105 @@ const svgNamespace = "http://www.w3.org/2000/svg";
       { length: 113 },
       (_, tokenValue) => getFirstEmbeddingValue(tokenValue)
     );
+    const languagePhrases = {
+      es: {
+        title: "Visualizador del pipeline transformer",
+        diagramTitle: "Pipeline de embedding, probes, attention, MLP y unembedding",
+        diagramDesc:
+          "Diagrama oscuro inspirado en una arquitectura transformer, desde una entrada x y hasta una salida 114 por 1.",
+        selectorLabel: "Idioma",
+        next: "SIGUIENTE",
+        back: "VOLVER",
+        viewTitle: "Evolución del embedding de fila 1",
+        viewSummary:
+          "Recorre los valores de x para observar cómo cambia el vector de embedding asociado.",
+        matrixLabel: "Matriz original de tokens de 114 por 3",
+        rowTitle: "fila 1",
+        vectorLabel: "FILA 1 · VECTOR 128×1",
+        curveTitle: "Lectura a través de los tokens",
+        curveDesc:
+          "Evolución del embedding de la fila 1 para x entre 0 y 112",
+        xValue: "VALOR DE x",
+        logitTitle: "Visualizador del logit 112",
+        embeddingTrigger: "Ver embeddings de token y posicion",
+        outputTrigger: "Seleccionar vector de salida",
+      },
+      en: {
+        title: "Transformer Pipeline Visual",
+        diagramTitle: "Embedding, probes, attention, MLP, and unembedding pipeline",
+        diagramDesc:
+          "Dark diagram inspired by a transformer architecture, from an x and y input to a 114 by 1 output.",
+        selectorLabel: "Language",
+        next: "NEXT",
+        back: "BACK",
+        viewTitle: "Embedding evolution of row 1",
+        viewSummary:
+          "Browse x values to see how the associated embedding vector changes.",
+        matrixLabel: "Original token matrix of 114 by 3",
+        rowTitle: "row 1",
+        vectorLabel: "ROW 1 · VECTOR 128×1",
+        curveTitle: "Reading across tokens",
+        curveDesc: "Embedding evolution of row 1 for x from 0 to 112",
+        xValue: "x VALUE",
+        logitTitle: "Logit 112 visualizer",
+        embeddingTrigger: "View token and position embeddings",
+        outputTrigger: "Select output vector",
+      },
+    };
+
+    function updateLanguageChrome(lang) {
+      const phrases = languagePhrases[lang] ?? languagePhrases.es;
+      document.documentElement.lang = lang;
+      document.title = phrases.title;
+
+      if (languageSwitcherLabel) {
+        languageSwitcherLabel.textContent = phrases.selectorLabel;
+      }
+
+      languageButtons.forEach((button) => {
+        button.classList.toggle("active", button.dataset.langChoice === lang);
+      });
+
+      document.querySelector(".stage").setAttribute("aria-label", phrases.title);
+      document.querySelector("#diagram-title").textContent = phrases.diagramTitle;
+      document.querySelector("#diagram-desc").textContent = phrases.diagramDesc;
+      document.querySelector("#embedding-trigger title").textContent =
+        phrases.embeddingTrigger;
+      document.querySelector("#output-trigger title").textContent =
+        phrases.outputTrigger;
+      document.querySelector("#logit-frame").setAttribute("title", phrases.logitTitle);
+      document.querySelector("#embedding-empty-back").textContent = phrases.back;
+      document.querySelector("#embedding-next").textContent = phrases.next;
+      document.querySelector("#embedding-back").textContent = phrases.back;
+      document.querySelector("#embedding-empty-view .embedding-explorer-header p").textContent =
+        lang === "es" ? "TOKEN EMBEDDING · FILA 1" : "TOKEN EMBEDDING · ROW 1";
+      document.querySelector("#embedding-empty-view .embedding-explorer-header h1").textContent =
+        phrases.viewTitle;
+      document.querySelector("#embedding-empty-view .embedding-explorer-header span").textContent =
+        phrases.viewSummary;
+      document.querySelector("#embedding-empty-view .embedding-token-svg").setAttribute(
+        "aria-label",
+        phrases.matrixLabel
+      );
+      document.querySelector("#embedding-empty-view .embedding-dimension-panel h2").textContent =
+        phrases.rowTitle;
+      document.querySelector("#embedding-empty-view .embedding-dimension-panel strong").textContent =
+        "128×1";
+      document.querySelector("#embedding-empty-view .embedding-curve-heading span").textContent =
+        phrases.vectorLabel;
+      document.querySelector("#embedding-empty-view .embedding-curve-heading h2").textContent =
+        phrases.curveTitle;
+      document.querySelector("#embedding-curve").setAttribute("aria-label", phrases.curveDesc);
+      document.querySelector("#embedding-x-range").previousElementSibling.textContent =
+        phrases.xValue;
+      document.querySelector("#embedding-curve-readout").textContent =
+        lang === "es" ? "x = 0 · 0.000" : "x = 0 · 0.000";
+      tokenEmbeddingSubtitle.textContent =
+        lang === "es"
+          ? "114 tokens x 128 dimensiones"
+          : "114 tokens x 128 dimensions";
+    }
+
     let embeddingExplorerY = 112;
 
     function syncEmbeddingExplorerTokenBlock(xValue, yValue) {
@@ -306,6 +410,7 @@ const svgNamespace = "http://www.w3.org/2000/svg";
 
     renderEmbeddingExplorerStructure();
     setEmbeddingExplorerToken(0);
+    updateLanguageChrome(activeLanguage);
 
     function setEmbeddingRowPattern(container, rowY, seed, active = true) {
       const cells = [...container.querySelectorAll(`circle[cy="${rowY}"]`)];
@@ -378,9 +483,14 @@ const svgNamespace = "http://www.w3.org/2000/svg";
       if (!hasCompleteInput) {
         diagram.classList.remove("h0-result");
       }
-      tokenEmbeddingSubtitle.textContent = hasAssignedInput
-        ? "3 tokens seleccionados x 128 dimensiones"
-        : "114 tokens x 128 dimensiones";
+      tokenEmbeddingSubtitle.textContent =
+        activeLanguage === "es"
+          ? (hasAssignedInput
+              ? "3 tokens seleccionados x 128 dimensiones"
+              : "114 tokens x 128 dimensiones")
+          : (hasAssignedInput
+              ? "3 selected tokens x 128 dimensions"
+              : "114 tokens x 128 dimensions");
 
       const selectedValues = [
         tokenValueByRow.get(selectedTokenRows.get("92")),
@@ -619,6 +729,15 @@ const svgNamespace = "http://www.w3.org/2000/svg";
       }
     });
     embeddingEmptyBack.addEventListener("click", closeEmbeddingEmptyView);
+    languageButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const nextLanguage = button.dataset.langChoice === "en" ? "en" : "es";
+        if (nextLanguage === activeLanguage) return;
+        activeLanguage = nextLanguage;
+        window.localStorage.setItem(languageStorageKey, activeLanguage);
+        updateLanguageChrome(activeLanguage);
+      });
+    });
     embeddingXRange.addEventListener("input", () => {
       setEmbeddingExplorerToken(embeddingXRange.value);
     });

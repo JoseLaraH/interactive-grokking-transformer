@@ -27,6 +27,61 @@
       overflow-x: hidden;
     }
 
+    .language-switcher {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid rgba(212, 195, 147, 0.35);
+      border-radius: 999px;
+      background: rgba(5, 5, 5, 0.8);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+    }
+
+    .language-switcher span {
+      color: var(--ink-soft);
+      font: 800 11px "Trebuchet MS", Verdana, sans-serif;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .language-switcher-buttons {
+      display: flex;
+      gap: 6px;
+    }
+
+    .language-switcher-button {
+      min-width: 40px;
+      padding: 6px 10px;
+      border: 1px solid rgba(212, 195, 147, 0.26);
+      border-radius: 999px;
+      color: var(--ink-soft);
+      background: rgba(212, 195, 147, 0.06);
+      font: 800 11px "Trebuchet MS", Verdana, sans-serif;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      transition: transform 180ms ease, background 180ms ease, color 180ms ease, border-color 180ms ease;
+    }
+
+    .language-switcher-button:hover,
+    .language-switcher-button:focus-visible {
+      transform: translateY(-1px);
+      outline: none;
+      border-color: rgba(240, 183, 24, 0.58);
+      color: var(--ink);
+    }
+
+    .language-switcher-button.active {
+      color: #090805;
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
     .stage {
       width: min(1180px, 96vw);
       padding: 28px 18px 34px;
@@ -91,6 +146,24 @@
     .logit-back:focus-visible {
       background: rgba(212, 195, 147, 0.15);
       outline: none;
+    }
+
+    @media (max-width: 900px) {
+      .language-switcher {
+        top: 10px;
+        right: 10px;
+        gap: 8px;
+        padding: 8px 10px;
+      }
+
+      .language-switcher span {
+        font-size: 10px;
+      }
+
+      .language-switcher-button {
+        min-width: 36px;
+        padding: 5px 8px;
+      }
     }
 
     .diagram {
