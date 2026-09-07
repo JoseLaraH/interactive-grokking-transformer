@@ -5,7 +5,181 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Transformer Pipeline Visual</title>
   <link rel="stylesheet" href="styles.css">
-
+  <style>
+    /* The review lives here so the original pipeline and its shared assets stay reusable. */
+    .lesson {
+      --paper: #e4d2a6;
+      --muted: #aea183;
+      --line: #746c55;
+      --faint: #353226;
+      --cos-x: #ffce32;
+      --sin-x: #ed5edb;
+      --cos-y: #41cddd;
+      --sin-y: #ff8552;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      overflow: auto;
+      color: var(--paper);
+      background: radial-gradient(ellipse at 50% 35%, #101009 0, #030402 62%);
+      font: 15px/1.5 "Trebuchet MS", Verdana, sans-serif;
+      scrollbar-color: var(--line) #030402;
+    }
+    .lesson[hidden], .lesson [hidden] { display: none !important; }
+    .lesson > .language-switcher { position: absolute; top: 16px; right: 16px; }
+    body.lesson-open { overflow: hidden; }
+    .lesson-shell { width: min(1280px, 100%); margin: 0 auto; padding: 22px 42px 24px; }
+    .lesson button, .lesson input, .lesson select { font: inherit; }
+    .lesson button, .lesson select { cursor: pointer; }
+    .lesson button, .lesson select, .lesson input[type="number"] {
+      color: var(--paper); background: #080905; border: 1px solid var(--line); border-radius: 5px;
+    }
+    .lesson button { min-height: 42px; padding: 8px 14px; }
+    .lesson button:hover { background: #222116; border-color: var(--paper); }
+    .lesson :is(button, input, select, a, [tabindex]):focus-visible { outline: 2px solid var(--cos-x); outline-offset: 5px; }
+    .lesson button[aria-pressed="true"] { color: #080905; background: var(--paper); border-color: var(--paper); }
+    .lesson a { color: var(--muted); text-underline-offset: 4px; }
+    .lesson a:hover { color: var(--paper); }
+    .lesson-topline { display: flex; align-items: center; gap: 25px; padding-right: 160px; min-height: 38px; }
+    .lesson-topline .lesson-return { border: 0; padding: 0; background: none; color: var(--muted); }
+    .lesson-kicker { margin: 0; color: var(--muted); font-size: 10px; font-weight: bold; letter-spacing: .16em; text-transform: uppercase; }
+    .lesson-nav { display: flex; align-items: center; gap: 18px; margin: 12px 0 20px; border-bottom: 1px solid var(--faint); }
+    .lesson-nav button { display: flex; align-items: center; gap: 9px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 12px 0; color: var(--muted); }
+    .lesson-nav button[aria-current="step"] { color: var(--paper); border-bottom-color: var(--paper); }
+    .lesson-nav button:hover { background: none; color: var(--paper); }
+    .lesson-nav .route-number { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 50%; font: 13px Georgia, serif; }
+    .lesson-nav button[aria-current="step"] .route-number { background: var(--paper); color: #080905; }
+    .lesson-route-arrow { color: var(--line); }
+    .lesson-heading { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: end; }
+    .lesson-heading h1 { margin: 7px 0 10px; color: var(--paper); font: normal clamp(30px, 3.4vw, 46px)/1.12 Georgia, "Times New Roman", serif; letter-spacing: -.025em; }
+    .lesson #lesson-title:focus { outline: none; }
+    .lesson-intro { color: var(--muted); max-width: 720px; margin: 0; font-size: 14px; }
+    .lesson-example { display: flex; align-items: center; gap: 10px; margin: 18px 0 0; padding: 11px 0; border-top: 1px solid var(--faint); border-bottom: 1px solid var(--faint); flex-wrap: wrap; }
+    .lesson-example label { display: flex; gap: 7px; align-items: center; }
+    .lesson-example .lesson-kicker { margin-right: 12px; }
+    .lesson input[type="number"] { width: 66px; min-height: 38px; padding: 5px 8px; }
+    .lesson-example .example-math { font: italic 21px Georgia, serif; }
+    .lesson .x-label { color: var(--cos-x); }
+    .lesson .y-label { color: var(--cos-y); }
+    .lesson-example output { font: 25px Georgia, serif; }
+    .lesson-example small { color: var(--muted); font-size: 11px; }
+    .lesson-example .lesson-frequency { margin-left: auto; font-size: 12px; color: var(--muted); }
+    .lesson select { padding: 7px 9px; min-height: 38px; }
+    .lesson-pane { padding-top: 25px; animation: lesson-reveal 260ms ease-out; }
+    .lesson h2 { font: normal 22px/1.2 Georgia, serif; margin: 5px 0 12px; }
+    .lesson h3 { font: normal 18px Georgia, serif; margin: 0 0 10px; }
+    .lesson figure { margin: 0; min-width: 0; }
+    .lesson figcaption { color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .lesson svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .lesson .drawing text { fill: var(--muted); font: 14px Georgia, serif; }
+    .lesson .drawing .math-label { fill: var(--paper); font: italic 20px Georgia, serif; }
+    .lesson .drawing .small-label { font: 11px "Trebuchet MS", sans-serif; letter-spacing: .06em; }
+    .lesson .drawing .axis { fill: none; stroke: var(--line); stroke-width: 1; }
+    .lesson .drawing .frame { fill: none; stroke: var(--line); stroke-width: 2; }
+    .lesson .drawing .node { stroke: var(--paper); stroke-width: 1.7; }
+    .lesson .drawing .wire { fill: none; stroke: var(--line); stroke-width: 1.5; }
+    .lesson .drawing .guide { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 5; }
+    .lesson .drawing .signal { fill: none; stroke-width: 2; }
+    .lesson .drawing .point { fill: var(--paper); stroke: #080905; stroke-width: 2; }
+    .lesson .drawing .draggable { cursor: grab; touch-action: none; }
+    .lesson .drawing .draggable:active { cursor: grabbing; }
+    .lesson .drawing .hit-target { fill: transparent; stroke: transparent; stroke-width: 22; }
+    .lesson-embedding-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 42px; align-items: start; }
+    .lesson-token-flow { display: grid; grid-template-columns: 156px 40px 80px; align-items: center; gap: 10px; }
+    .lesson-link { color: var(--muted); text-align: center; font-size: 24px; }
+    .lesson-link small { display: block; font-size: 9px; letter-spacing: .08em; }
+    .lesson-dimensions { padding: 8px 0; border: 1px solid var(--line); border-radius: 10px; }
+    .lesson-dimensions button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 29px; border: 0; background: none; padding: 2px 4px; color: var(--muted); font-size: 11px; }
+    .lesson-dimensions i { display: block; width: 15px; height: 15px; border: 1.5px solid var(--paper); border-radius: 50%; }
+    .lesson-dimensions span { display: block; text-align: center; color: var(--muted); line-height: 12px; }
+    .lesson-dimensions button[aria-pressed="true"] { color: var(--cos-x); background: #282315; }
+    .lesson-vector-label { margin: 7px 0; text-align: center; font: 18px Georgia, serif; color: var(--muted); }
+    .lesson-chart-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+    .lesson-chart-head output { font: 18px Georgia, serif; color: var(--paper); white-space: nowrap; }
+    .lesson .lesson-plot { touch-action: pan-y; max-height: 230px; }
+    .lesson-slider { display: flex; align-items: center; gap: 14px; margin: 10px 0 9px; font-size: 12px; }
+    .lesson-slider input[type="range"] { flex: 1; min-width: 0; accent-color: var(--paper); height: 25px; }
+    .lesson-slider output { min-width: 45px; text-align: right; }
+    .lesson-insight { display: grid; grid-template-columns: 1.05fr 1.15fr .75fr; align-items: center; gap: 32px; padding-top: 25px; margin-top: 22px; border-top: 1px solid var(--faint); }
+    .lesson-insight p, .lesson-note { color: var(--muted); font-size: 13px; margin: 0; }
+    .lesson-legend { display: flex; flex-wrap: wrap; gap: 16px; font: italic 14px Georgia, serif; }
+    .lesson-legend .cx { color: var(--cos-x); }
+    .lesson-legend .sx { color: var(--sin-x); }
+    .lesson-legend .cy { color: var(--cos-y); }
+    .lesson-legend .sy { color: var(--sin-y); }
+    .lesson-controls { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; margin-bottom: 15px; }
+    .lesson-controls .lesson-kicker { margin-right: 5px; }
+    .lesson-controls .lesson-token-control { margin-left: auto; display: flex; align-items: center; gap: 7px; }
+    .lesson-controls button { min-height: 36px; padding: 6px 12px; font-size: 12px; }
+    .lesson-attention-grid { display: grid; grid-template-columns: 1.3fr .85fr .95fr; gap: 34px; align-items: start; }
+    .lesson-attention-grid > figure + figure { border-left: 1px solid var(--faint); padding-left: 28px; }
+    .lesson-attention-grid svg { height: 250px; }
+    .lesson-heatmap { display: grid; grid-template-columns: 25px repeat(3, 1fr); gap: 3px; max-width: 230px; margin: 22px auto 14px; }
+    .lesson-heatmap .heat-axis { display: grid; place-items: center; min-height: 25px; font: 18px Georgia, serif; color: var(--muted); }
+    .lesson-heatmap button { aspect-ratio: 1; width: 100%; min-width: 0; min-height: 0; border: 1px solid var(--line); border-radius: 0; padding: 0; font: 14px Georgia, serif; }
+    .lesson-heatmap button[data-selected="true"] { outline: 1px solid var(--cos-x); outline-offset: -2px; }
+    .lesson-formula { font: italic 19px/1.6 Georgia, serif; margin: 14px 0; color: var(--paper); }
+    .lesson-callout { border-left: 2px solid var(--paper); padding-left: 16px; }
+    .lesson-reading { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; border-top: 1px solid var(--faint); margin-top: 24px; padding-top: 21px; }
+    .lesson-reading p { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+    .lesson-mlp-grid { display: grid; grid-template-columns: 1.4fr .8fr; gap: 45px; }
+    .lesson-mlp-grid > figure + figure { border-left: 1px solid var(--faint); padding-left: 32px; }
+    .lesson #lesson-network { height: 255px; }
+    .lesson-mlp-grid .drawing [data-neuron] { cursor: pointer; }
+    .lesson-neuron-values { display: flex; justify-content: space-around; gap: 15px; font: 19px Georgia, serif; }
+    .lesson-neuron-values small { display: block; color: var(--muted); font: 10px "Trebuchet MS", sans-serif; margin-bottom: 5px; letter-spacing: .06em; }
+    .lesson-products { display: grid; grid-template-columns: 1.15fr 1fr; gap: 35px; margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--faint); align-items: center; }
+    .lesson-identity { font: 18px/2 Georgia, serif; }
+    .lesson-identity .term { display: inline-block; padding: 4px 8px; border-bottom: 2px solid var(--line); }
+    .lesson-identity .term:first-child { border-color: var(--cos-x); }
+    .lesson-identity .term:nth-child(2) { border-color: var(--sin-x); }
+    .lesson-footer { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .lesson-takeaway { display: flex; align-items: baseline; gap: 14px; }
+    .lesson-takeaway p { font: 18px/1.5 Georgia, serif; margin: 0; }
+    .lesson-footer-row { display: flex; gap: 30px; justify-content: space-between; align-items: end; margin-top: 19px; }
+    .lesson-provenance { color: var(--muted); max-width: 740px; font-size: 11px; line-height: 1.7; margin: 0; }
+    .lesson-mode { margin: 7px 0 0; color: var(--muted); font-size: 10px; letter-spacing: .06em; }
+    .lesson-footer .lesson-next { flex: none; padding: 11px 19px; }
+    @keyframes lesson-reveal { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+    @media (max-width: 950px) {
+      .lesson-shell { padding: 25px; }
+      .lesson-embedding-grid { grid-template-columns: 265px minmax(0, 1fr); gap: 22px; }
+      .lesson-token-flow { grid-template-columns: 137px 27px 76px; gap: 8px; }
+      .lesson-attention-grid { gap: 19px; grid-template-columns: 1.1fr 1fr 1fr; }
+      .lesson-attention-grid > figure + figure { padding-left: 15px; }
+      .lesson-insight { gap: 22px; }
+    }
+    @media (max-width: 700px) {
+      .lesson-shell { padding: 25px 20px; }
+      .lesson-topline { padding-right: 145px; gap: 0; }
+      .lesson-topline > .lesson-kicker { display: none; }
+      .lesson-nav { gap: 10px; margin: 18px 0 24px; justify-content: space-between; }
+      .lesson-nav button { font-size: 12px; gap: 5px; }
+      .lesson-nav .route-number { width: 20px; height: 20px; font-size: 11px; }
+      .lesson-route-arrow { font-size: 12px; }
+      .lesson-heading { grid-template-columns: 1fr; gap: 10px; }
+      .lesson-example { gap: 8px; margin-top: 18px; }
+      .lesson-example > .lesson-kicker { width: 100%; }
+      .lesson-example .lesson-frequency { margin: 6px 0 0; width: 100%; }
+      .lesson-embedding-grid, .lesson-attention-grid, .lesson-mlp-grid, .lesson-products, .lesson-insight, .lesson-reading { grid-template-columns: 1fr; gap: 26px; }
+      .lesson-token-flow { grid-template-columns: 130px 60px 85px; width: max-content; margin: 0 auto; }
+      .lesson-chart-head output { font-size: 15px; }
+      .lesson #lesson-curve text { font-size: 23px; }
+      .lesson #lesson-network { height: auto; }
+      .lesson #lesson-network text { font-size: 22px; }
+      .lesson #lesson-network .math-label { font-size: 28px; }
+      .lesson #lesson-network .small-label { font-size: 18px; }
+      .lesson-insight > figure:last-child { max-width: 240px; margin: 0 auto; width: 100%; }
+      .lesson-attention-grid > figure + figure, .lesson-mlp-grid > figure + figure { padding: 24px 0 0; border-left: 0; border-top: 1px solid var(--faint); }
+      .lesson-controls .lesson-token-control { margin-left: 0; width: 100%; margin-top: 5px; }
+      .lesson-takeaway { display: block; }
+      .lesson-takeaway p { margin-top: 8px; }
+      .lesson-footer-row { flex-direction: column; align-items: stretch; gap: 16px; }
+      .lesson-footer-row .lesson-next { order: -1; }
+      .lesson-identity { font-size: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .lesson-pane { animation: none; } }
+  </style>
 </head>
 <body>
   <div class="language-switcher" role="group" aria-label="Language selector">
@@ -524,13 +698,15 @@
       </svg>
     </section>
   </main>
+  <!-- Retain app.js targets for the original pipeline; the linked review replaces these views. -->
+  <div id="lesson-legacy" hidden inert>
   <section id="embedding-empty-view" class="embedding-empty-view" aria-hidden="true">
     <button id="embedding-empty-back" class="empty-view-back" type="button">VOLVER</button>
     <div class="embedding-explorer-shell">
       <header class="embedding-explorer-header">
-        <p>TOKEN EMBEDDING · PRIMERA DIMENSIÓN</p>
-        <h1>Evolución del embedding de x</h1>
-        <span>Recorre los tokens de 0 a 112 para observar cómo cambia su primera lectura.</span>
+        <p>TOKEN EMBEDDING · FILA 1</p>
+        <h1>Evolución del embedding de fila 1</h1>
+        <span>Recorre los valores de x para observar cómo cambia el vector de embedding asociado.</span>
       </header>
 
       <div class="embedding-explorer-flow">
@@ -550,9 +726,9 @@
         </div>
 
         <article class="embedding-dimension-panel">
-          <h2>X</h2>
+          <h2>fila 1</h2>
           <div class="embedding-dimension-column" id="embedding-dimension-column"></div>
-          <strong>114×1</strong>
+          <strong>128×1</strong>
         </article>
 
         <div class="embedding-explorer-arrow compact" aria-hidden="true"></div>
@@ -560,7 +736,7 @@
         <article class="embedding-curve-panel">
           <div class="embedding-curve-heading">
             <div>
-              <span>PRIMERA DIMENSIÓN</span>
+              <span>FILA 1 · VECTOR 128×1</span>
               <h2>Lectura a través de los tokens</h2>
             </div>
             <output id="embedding-curve-readout">x = 0 · 0.000</output>
@@ -570,7 +746,7 @@
             id="embedding-curve"
             viewBox="0 0 700 300"
             role="img"
-            aria-label="Evolución de la primera dimensión del embedding para x entre 0 y 112"
+            aria-label="Evolución del embedding de la fila 1 para x entre 0 y 112"
           >
             <line class="curve-axis" x1="42" y1="150" x2="676" y2="150"></line>
             <line class="curve-axis" x1="42" y1="24" x2="42" y2="276"></line>
@@ -592,6 +768,305 @@
       </div>
     </div>
   </section>
+  <section id="attention-detail" class="attention-detail" aria-hidden="true">
+    <div class="attention-detail-shell">
+      <header class="attention-detail-header">
+        <div>
+          <p class="attention-kicker">ONE-LAYER TRANSFORMER · 4 HEADS</p>
+          <h1>Multi-Head Self-Attention</h1>
+          <p>Cómo cada token reúne información de los otros tokens antes del MLP.</p>
+        </div>
+        <button id="attention-back" class="attention-back" type="button">VOLVER</button>
+      </header>
+
+      <nav class="head-selector" aria-label="Seleccionar cabeza de atención">
+        <button class="head-button active" type="button" data-head="0">HEAD 1</button>
+        <button class="head-button" type="button" data-head="1">HEAD 2</button>
+        <button class="head-button" type="button" data-head="2">HEAD 3</button>
+        <button class="head-button" type="button" data-head="3">HEAD 4</button>
+      </nav>
+
+      <div class="attention-flow">
+        <article class="attention-step input-step">
+          <span class="step-index">01</span>
+          <h2>Residual stream</h2>
+          <p>La suma de token y posición entra como tres vectores de 128 dimensiones.</p>
+          <div id="attention-input-matrix" class="attention-matrix input-matrix" aria-label="Matriz h0 de 3 por 128"></div>
+          <strong class="dimension-label">h₀ · 3×128</strong>
+        </article>
+
+        <div class="flow-arrow" aria-hidden="true">→</div>
+
+        <article class="attention-step projection-step">
+          <span class="step-index">02</span>
+          <h2>Learned projections</h2>
+          <p>Cada cabeza proyecta h₀ a consultas, claves y valores de 32 dimensiones.</p>
+          <div class="projection-list">
+            <div><strong>Q</strong><span>h₀ · W<sub>Q</sub></span><em>3×32</em></div>
+            <div><strong>K</strong><span>h₀ · W<sub>K</sub></span><em>3×32</em></div>
+            <div><strong>V</strong><span>h₀ · W<sub>V</sub></span><em>3×32</em></div>
+          </div>
+        </article>
+
+        <div class="flow-arrow" aria-hidden="true">→</div>
+
+        <article class="attention-step score-step">
+          <span class="step-index">03</span>
+          <h2>Attention scores</h2>
+          <p class="attention-formula">A = softmax(QKᵀ / √32)</p>
+          <div class="heatmap-wrap">
+            <div class="heatmap-axis top"><span>x</span><span>y</span><span>=</span></div>
+            <div class="heatmap-axis side"><span>x</span><span>y</span><span>=</span></div>
+            <div id="attention-heatmap" class="attention-heatmap" aria-label="Matriz de atención 3 por 3"></div>
+          </div>
+          <p class="heatmap-note">Cada fila suma 1. Un tono más claro representa mayor atención.</p>
+        </article>
+
+        <div class="flow-arrow" aria-hidden="true">→</div>
+
+        <article class="attention-step output-step">
+          <span class="step-index">04</span>
+          <h2>Weighted values</h2>
+          <p>Los pesos mezclan V. Las cuatro cabezas se concatenan para recuperar 128 dimensiones.</p>
+          <div id="attention-output-matrix" class="attention-matrix output-matrix" aria-label="Salida de una cabeza"></div>
+          <div class="concat-strip">
+            <span>H₁</span><span>H₂</span><span>H₃</span><span>H₄</span>
+          </div>
+          <strong class="dimension-label">Concat(H₁…H₄) · 3×128</strong>
+        </article>
+      </div>
+
+      <footer class="attention-summary">
+        <span>Q pregunta</span>
+        <span>K permite comparar</span>
+        <span>V transporta información</span>
+        <span>A decide cuánto mezclar</span>
+      </footer>
+    </div>
+  </section>
+  <section id="mlp-detail" class="mlp-detail" aria-hidden="true">
+    <div class="mlp-detail-shell">
+      <header class="mlp-detail-header">
+        <div>
+          <p class="mlp-kicker">ONE-LAYER TRANSFORMER · POSITION-WISE NETWORK</p>
+          <h1>Multi-Layer Perceptron</h1>
+          <p>Cada token se transforma por separado: se expande, activa y vuelve al residual stream.</p>
+        </div>
+        <button id="mlp-back" class="mlp-back" type="button">VOLVER</button>
+      </header>
+
+      <nav class="mlp-token-selector" aria-label="Seleccionar token para inspeccionar">
+        <span>INSPECCIONAR TOKEN</span>
+        <button class="mlp-token-button active" type="button" data-token="0">x</button>
+        <button class="mlp-token-button" type="button" data-token="1">y</button>
+        <button class="mlp-token-button" type="button" data-token="2">=</button>
+        <strong id="mlp-token-readout">x = 0</strong>
+      </nav>
+
+      <div class="mlp-flow">
+        <article class="mlp-step mlp-input-step">
+          <span class="mlp-step-index">01</span>
+          <p class="mlp-step-kicker">ENTRADA</p>
+          <h2>Residual stream</h2>
+          <p>El vector contextual del token entra con 128 dimensiones.</p>
+          <div id="mlp-input-dots" class="mlp-dot-grid" aria-label="Muestra del vector de entrada"></div>
+          <strong class="mlp-dimension">h<sub>attn</sub> · 1×128</strong>
+        </article>
+
+        <div class="mlp-flow-arrow" aria-hidden="true"><span>W<sub>in</sub></span></div>
+
+        <article class="mlp-step mlp-expand-step">
+          <span class="mlp-step-index">02</span>
+          <p class="mlp-step-kicker">EXPANSION</p>
+          <h2>Linear 128 → 512</h2>
+          <p>Una proyeccion aprendida combina las lecturas y crea un espacio cuatro veces mayor.</p>
+          <div id="mlp-hidden-dots" class="mlp-neuron-field" aria-label="Muestra de neuronas ocultas"></div>
+          <strong class="mlp-dimension">z = hW<sub>in</sub> + b · 1×512</strong>
+        </article>
+
+        <div class="mlp-flow-arrow" aria-hidden="true"><span>GELU</span></div>
+
+        <article class="mlp-step mlp-gelu-step">
+          <span class="mlp-step-index">03</span>
+          <p class="mlp-step-kicker">NO LINEALIDAD</p>
+          <h2>GELU activation</h2>
+          <p>Las señales positivas se conservan y las negativas se suavizan.</p>
+          <div class="mlp-gelu-plot" aria-label="Curva de activacion GELU">
+            <svg viewBox="0 0 220 132" role="img">
+              <path class="mlp-plot-axis" d="M12 101 H208 M66 12 V120"></path>
+              <path class="mlp-gelu-curve" d="M15 103 C42 106 56 105 66 100 C80 91 88 69 104 50 C126 24 161 15 205 13"></path>
+              <g id="mlp-gelu-points"></g>
+            </svg>
+          </div>
+          <strong class="mlp-dimension">a = GELU(z) · 1×512</strong>
+        </article>
+
+        <div class="mlp-flow-arrow" aria-hidden="true"><span>W<sub>out</sub></span></div>
+
+        <article class="mlp-step mlp-output-step">
+          <span class="mlp-step-index">04</span>
+          <p class="mlp-step-kicker">PROYECCION</p>
+          <h2>Linear 512 → 128</h2>
+          <p>La informacion vuelve al ancho original y se suma mediante la conexion residual.</p>
+          <div id="mlp-output-dots" class="mlp-dot-grid" aria-label="Muestra del vector proyectado"></div>
+          <div class="mlp-residual-sum">
+            <span>h<sub>attn</sub></span>
+            <b>+</b>
+            <span>MLP(h<sub>attn</sub>)</span>
+            <b>=</b>
+            <strong>h<sub>1</sub></strong>
+          </div>
+          <strong class="mlp-dimension">h<sub>1</sub> · 1×128</strong>
+        </article>
+      </div>
+
+      <footer class="mlp-summary">
+        <span><b>128</b> dimensiones de entrada</span>
+        <span><b>512</b> neuronas ocultas</span>
+        <span><b>GELU</b> selecciona las señales</span>
+        <span><b>Residual</b> conserva el contexto</span>
+      </footer>
+    </div>
+  </section>
+  </div>
+  <section id="lesson" class="lesson" role="dialog" aria-modal="true" aria-labelledby="lesson-title" hidden>
+    <div class="lesson-shell">
+      <div class="lesson-topline">
+        <button id="lesson-close" class="lesson-return" type="button" data-es="← Pipeline" data-en="← Pipeline">← Pipeline</button>
+        <p class="lesson-kicker" data-es="Grokking / Un repaso visual" data-en="Grokking / A visual review">Grokking / Un repaso visual</p>
+      </div>
+      <nav class="lesson-nav" aria-label="Recorrido del transformer" data-label-es="Recorrido del transformer" data-label-en="Transformer walkthrough">
+        <button type="button" data-lesson-page="embedding"><span class="route-number">1</span> Embedding</button>
+        <span class="lesson-route-arrow" aria-hidden="true">⟶</span>
+        <button type="button" data-lesson-page="attention"><span class="route-number">2</span> Attention</button>
+        <span class="lesson-route-arrow" aria-hidden="true">⟶</span>
+        <button type="button" data-lesson-page="mlp"><span class="route-number">3</span> MLP</button>
+      </nav>
+      <header class="lesson-heading">
+        <div>
+          <p id="lesson-chapter" class="lesson-kicker"></p>
+          <h1 id="lesson-title" tabindex="-1"></h1>
+          <p id="lesson-intro" class="lesson-intro"></p>
+          <p class="lesson-mode" data-es="SIMULACIÓN DIDÁCTICA · PESOS ILUSTRATIVOS" data-en="TEACHING SIMULATION · ILLUSTRATIVE WEIGHTS">SIMULACIÓN DIDÁCTICA · PESOS ILUSTRATIVOS</p>
+        </div>
+      </header>
+      <div class="lesson-example">
+        <span class="lesson-kicker" data-es="Un mismo ejemplo" data-en="One shared example">Un mismo ejemplo</span>
+        <label><span class="example-math x-label">x</span><input id="lesson-x" type="number" min="0" max="112" value="1" aria-label="x"></label>
+        <span class="example-math">+</span>
+        <label><span class="example-math y-label">y</span><input id="lesson-y" type="number" min="0" max="112" value="2" aria-label="y"></label>
+        <span class="example-math">mod 113 =</span>
+        <output id="lesson-result">3</output>
+        <small data-es="resultado esperado" data-en="expected result">resultado esperado</small>
+        <label class="lesson-frequency"><span data-es="Frecuencia ilustrativa" data-en="Illustrative frequency">Frecuencia ilustrativa</span>
+          <select id="lesson-frequency"><option value="1">k = 1</option><option value="4" selected>k = 4</option><option value="7">k = 7</option></select>
+        </label>
+      </div>
+
+      <section id="lesson-embedding" class="lesson-pane" aria-label="Embedding">
+        <div class="lesson-embedding-grid">
+          <figure>
+            <p class="lesson-kicker" data-es="01 / Elegir una coordenada" data-en="01 / Choose a coordinate">01 / Elegir una coordenada</p>
+            <div class="lesson-token-flow">
+              <svg id="lesson-tokens" class="drawing" viewBox="0 0 150 295" role="img" aria-label="Tokens de entrada"></svg>
+              <div class="lesson-link" aria-hidden="true">⟶<small>EMBED</small></div>
+              <div><div id="lesson-dimensions" class="lesson-dimensions"></div><p class="lesson-vector-label">128×1</p></div>
+            </div>
+            <figcaption data-es="Cada círculo del vector es una coordenada. Haz clic en otra para comparar su curva." data-en="Each vector circle is a coordinate. Click another to compare its curve.">Cada círculo del vector es una coordenada. Haz clic en otra para comparar su curva.</figcaption>
+          </figure>
+          <figure>
+            <div class="lesson-chart-head">
+              <div><p class="lesson-kicker" data-es="02 / Recorrer los 113 tokens" data-en="02 / Explore all 113 tokens">02 / Recorrer los 113 tokens</p><h2 id="lesson-coordinate-title"></h2></div>
+              <output id="lesson-coordinate-value"></output>
+            </div>
+            <svg id="lesson-curve" class="drawing lesson-plot" viewBox="0 0 700 260" role="img" aria-label="Coordenada del embedding frente al token">
+              <g id="lesson-curve-axes"></g><path id="lesson-curve-line" class="signal" stroke="#b4a581"></path>
+              <g id="lesson-curve-samples"></g><path id="lesson-curve-guide" class="guide"></path>
+              <g id="lesson-curve-handle" class="draggable" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="112" aria-valuenow="1" aria-label="Token x" aria-orientation="horizontal">
+                <circle class="hit-target" r="12"></circle><circle class="point" r="7"></circle>
+              </g>
+            </svg>
+            <label class="lesson-slider"><span data-es="Token x" data-en="Token x">Token x</span><input id="lesson-x-range" type="range" min="0" max="112" value="1"><output id="lesson-x-readout">1 / 112</output></label>
+            <figcaption data-es="Arrastra el punto o haz clic en la curva. El eje recorre tokens, no épocas de entrenamiento." data-en="Drag the point or click the curve. The axis runs through tokens, not training epochs.">Arrastra el punto o haz clic en la curva. El eje recorre tokens, no épocas de entrenamiento.</figcaption>
+          </figure>
+        </div>
+        <div class="lesson-insight">
+          <div><p class="lesson-kicker" data-es="La conexión con el video" data-en="The connection to the video">La conexión con el video</p>
+            <h2 data-es="De las ondas al círculo" data-en="From waves to a circle">De las ondas al círculo</h2>
+            <p data-es="Una proyección del embedding puede revelar senos y cosenos. Aquí vemos un par ideal: sus dos valores colocan cada token en un círculo." data-en="A projection of the embedding can reveal sines and cosines. Here is an ideal pair: its two values place each token on a circle.">Una proyección del embedding puede revelar senos y cosenos. Aquí vemos un par ideal: sus dos valores colocan cada token en un círculo.</p>
+          </div>
+          <figure><div class="lesson-legend"><span class="cx">cos(ωx)</span><span class="sx">sin(ωx)</span></div><svg id="lesson-waves" class="drawing" viewBox="0 0 380 130" role="img" aria-label="Seno y coseno"></svg><figcaption>ω = 2πk / 113</figcaption></figure>
+          <figure><svg id="lesson-circle" class="drawing" viewBox="0 0 230 190" role="img" aria-label="Proyección circular ideal"></svg><figcaption data-es="Dos proyecciones, un mismo token." data-en="Two projections, the same token.">Dos proyecciones, un mismo token.</figcaption></figure>
+        </div>
+      </section>
+
+      <section id="lesson-attention" class="lesson-pane" aria-label="Attention" hidden>
+        <div class="lesson-controls">
+          <span class="lesson-kicker" data-es="Cabeza" data-en="Head">Cabeza</span>
+          <button type="button" data-lesson-head="0">H₁</button><button type="button" data-lesson-head="1">H₂</button><button type="button" data-lesson-head="2">H₃</button><button type="button" data-lesson-head="3">H₄</button>
+          <label class="lesson-token-control"><span class="lesson-kicker" data-es="Token que consulta" data-en="Querying token">Token que consulta</span><select id="lesson-query"><option value="0">x</option><option value="1">y</option><option value="2" selected>=</option></select></label>
+        </div>
+        <div class="lesson-attention-grid">
+          <figure><p class="lesson-kicker" data-es="01 / Desde el embedding" data-en="01 / From the embedding">01 / Desde el embedding</p><h2 data-es="¿A quién mirar?" data-en="Where to look?">¿A quién mirar?</h2>
+            <svg id="lesson-attention-routing" class="drawing" viewBox="0 0 360 270" role="img" aria-label="Flujo de atención entre tokens"></svg>
+            <figcaption data-es="Q y K comparan los tokens. El grosor de cada conexión indica cuánto aporta su valor V." data-en="Q and K compare tokens. Each connection's thickness shows how much its value V contributes.">Q y K comparan los tokens. El grosor de cada conexión indica cuánto aporta su valor V.</figcaption>
+          </figure>
+          <figure><p class="lesson-kicker" data-es="02 / Pesos de atención" data-en="02 / Attention weights">02 / Pesos de atención</p><h2 data-es="Cuánto tomar de cada uno" data-en="How much from each token">Cuánto tomar de cada uno</h2>
+            <div id="lesson-attention-map" class="lesson-heatmap" role="group" aria-label="Pesos de atención"></div>
+            <p class="lesson-formula">A = softmax(QKᵀ / √32)</p>
+            <figcaption data-es="Filas: quien consulta. Columnas: a quien mira. Cada fila suma 1 antes de redondear; haz clic para inspeccionarla." data-en="Rows: querying token. Columns: source token. Every row sums to 1 before rounding; click to inspect it.">Filas: quien consulta. Columnas: a quien mira. Cada fila suma 1 antes de redondear; haz clic para inspeccionarla.</figcaption>
+          </figure>
+          <figure><p class="lesson-kicker" data-es="03 / Hacia el MLP" data-en="03 / Into the MLP">03 / Hacia el MLP</p><h2 data-es="El vector gana contexto" data-en="The vector gains context">El vector gana contexto</h2>
+            <svg id="lesson-attention-output" class="drawing" viewBox="0 0 285 270" role="img" aria-label="Cabezas concatenadas y conexión residual"></svg>
+            <figcaption data-es="Las cuatro salidas se concatenan, se proyectan con Wₒ y se suman a h₀. Ese vector entra al MLP." data-en="The four outputs are concatenated, projected with Wₒ and added to h₀. This vector enters the MLP.">Las cuatro salidas se concatenan, se proyectan con Wₒ y se suman a h₀. Ese vector entra al MLP.</figcaption>
+          </figure>
+        </div>
+        <div class="lesson-reading">
+          <div class="lesson-callout"><p class="lesson-kicker" data-es="Sigue la fila seleccionada" data-en="Follow the selected row">Sigue la fila seleccionada</p><p id="lesson-attention-explanation"></p></div>
+          <div><p class="lesson-kicker" data-es="Recuerda el círculo" data-en="Remember the circle">Recuerda el círculo</p><p data-es="Los números ya tienen una representación. La atención permite reunir información de x e y en la posición «=», donde se leerá la respuesta." data-en="The numbers already have a representation. Attention can gather information from x and y at the '=' position, where the answer will be read.">Los números ya tienen una representación. La atención permite reunir información de x e y en la posición «=», donde se leerá la respuesta.</p></div>
+        </div>
+      </section>
+
+      <section id="lesson-mlp" class="lesson-pane" aria-label="MLP" hidden>
+        <div class="lesson-controls">
+          <span class="lesson-kicker" data-es="Vector recibido de attention" data-en="Vector received from attention">Vector recibido de attention</span>
+          <button type="button" data-lesson-token="0">x</button><button type="button" data-lesson-token="1">y</button><button type="button" data-lesson-token="2">=</button>
+          <span id="lesson-mlp-token" class="lesson-note"></span>
+        </div>
+        <div class="lesson-mlp-grid">
+          <figure><p class="lesson-kicker" data-es="01 / Transformar cada token por separado" data-en="01 / Transform each token separately">01 / Transformar cada token por separado</p>
+            <svg id="lesson-network" class="drawing" viewBox="0 0 650 295" role="img" aria-label="Red MLP con 128 entradas, 512 neuronas y 128 salidas"></svg>
+            <figcaption data-es="Muestra de coordenadas y neuronas; el relleno indica su magnitud. Selecciona una neurona para seguir su activación y conexiones." data-en="A sample of coordinates and neurons; fill indicates magnitude. Select a neuron to follow its activation and connections.">Muestra de coordenadas y neuronas; el relleno indica su magnitud. Selecciona una neurona para seguir su activación y conexiones.</figcaption>
+          </figure>
+          <figure><p class="lesson-kicker" data-es="02 / Dentro de una neurona" data-en="02 / Inside a neuron">02 / Dentro de una neurona</p><h2 data-es="El paso no lineal" data-en="The nonlinear step">El paso no lineal</h2>
+            <label class="lesson-slider"><span data-es="Neurona" data-en="Neuron">Neurona</span><input id="lesson-neuron" type="range" min="0" max="511" value="0"><output id="lesson-neuron-index">1</output></label>
+            <svg id="lesson-activation" class="drawing" viewBox="0 0 320 160" role="img" aria-label="Función ReLU"></svg>
+            <div class="lesson-neuron-values"><div><small data-es="ENTRADA z" data-en="INPUT z">ENTRADA z</small><output id="lesson-z"></output></div><div><small data-es="SALIDA ReLU(z)" data-en="OUTPUT ReLU(z)">SALIDA ReLU(z)</small><output id="lesson-a"></output></div></div>
+            <p class="lesson-formula">ReLU(z) = max(0, z)</p>
+            <figcaption data-es="Los valores negativos pasan a 0; los positivos se conservan. Es la activación del modelo de este proyecto." data-en="Negative values become 0; positive values are preserved. This is the activation in this project's model.">Los valores negativos pasan a 0; los positivos se conservan. Es la activación del modelo de este proyecto.</figcaption>
+          </figure>
+        </div>
+        <div class="lesson-products">
+          <div><p class="lesson-kicker" data-es="La conexión con el video / Circuito ideal" data-en="The video connection / Ideal circuit">La conexión con el video / Circuito ideal</p>
+            <h2 data-es="Combinar ondas para sumar ángulos" data-en="Combine waves to add angles">Combinar ondas para sumar ángulos</h2>
+            <p class="lesson-note" data-es="En el circuito estudiado, attention y MLP construyen combinaciones de señales periódicas. Esta identidad ilustra cómo pueden representar x + y." data-en="In the studied circuit, attention and the MLP construct combinations of periodic signals. This identity illustrates how they can represent x + y.">En el circuito estudiado, attention y MLP construyen combinaciones de señales periódicas. Esta identidad ilustra cómo pueden representar x + y.</p>
+            <div class="lesson-identity"><span class="term">cos(ωx) cos(ωy)</span> − <span class="term">sin(ωx) sin(ωy)</span><br>= cos(ω(x + y))</div>
+            <output id="lesson-identity-value" class="lesson-note"></output>
+          </div>
+          <figure><div class="lesson-legend"><span class="cx">cos(ωx) cos(ωy)</span><span class="sx">−sin(ωx) sin(ωy)</span><span data-es="suma" data-en="sum">suma</span></div><svg id="lesson-product-plot" class="drawing" viewBox="0 0 470 170" role="img" aria-label="Productos trigonométricos y su suma"></svg><figcaption data-es="Cambia x o y arriba: los productos cambian y su suma sigue siendo una onda. Es una identidad ideal, no la lectura de una neurona real." data-en="Change x or y above: the products change and their sum is still a wave. This is an ideal identity, not a reading from a real neuron.">Cambia x o y arriba: los productos cambian y su suma sigue siendo una onda. Es una identidad ideal, no la lectura de una neurona real.</figcaption></figure>
+        </div>
+      </section>
+      <footer class="lesson-footer">
+        <div class="lesson-takeaway"><span class="lesson-kicker" data-es="Qué recordar" data-en="What to remember">Qué recordar</span><p id="lesson-takeaway"></p></div>
+        <div class="lesson-footer-row">
+          <p class="lesson-provenance"><span data-es="Simulación didáctica con pesos fijos ilustrativos; no son datos de una corrida entrenada. Los círculos y curvas de Fourier muestran una interpretación ideal." data-en="Teaching simulation with fixed illustrative weights, not data from a trained run. The Fourier circles and curves show an ideal interpretation.">Simulación didáctica con pesos fijos ilustrativos; no son datos de una corrida entrenada. Los círculos y curvas de Fourier muestran una interpretación ideal.</span><br>
+            <a href="https://www.youtube.com/watch?v=D8GOeCFFby4&amp;t=930s" target="_blank" rel="noopener noreferrer" data-es="Volver al video · 15:30 ↗" data-en="Return to the video · 15:30 ↗">Volver al video · 15:30 ↗</a> · <a href="https://www.neelnanda.io/grokking-paper" target="_blank" rel="noopener noreferrer" data-es="Investigación original ↗" data-en="Original research ↗">Investigación original ↗</a>
+          </p>
+          <button id="lesson-next" class="lesson-next" type="button"></button>
+        </div>
+      </footer>
+    </div>
+  </section>
   <section id="logit-view" class="logit-view" aria-hidden="true">
     <button id="logit-back" class="logit-back" type="button">VOLVER</button>
     <iframe
@@ -601,6 +1076,476 @@
     ></iframe>
   </section>
   <script src="app.js"></script>
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const lab = $("lesson");
+      const pages = ["embedding", "attention", "mlp"];
+      const labels = ["x", "y", "="];
+      const state = { page: "embedding", x: 1, y: 2, k: 4, dimension: 0, head: 0, token: 2, neuron: 0 };
+      const colors = { paper: "#e4d2a6", muted: "#aea183", line: "#746c55", cx: "#ffce32", sx: "#ed5edb", cy: "#41cddd", sy: "#ff8552" };
+      const visibleDimensions = [0, 1, 2, 3, 4, 5, 126, 127];
+      const stageElement = document.querySelector(".stage");
+      const languageSwitcher = document.querySelector(".language-switcher");
+      let returnTarget = null;
+      let previousSource = null;
+      let cachedModel = null;
+      let cachedKey = "";
+      let pointerId = null;
+      const tr = (es, en) => activeLanguage === "en" ? en : es;
+      const clampToken = (value) => Math.max(0, Math.min(112, Math.round(Number(value) || 0)));
+      const format = (value) => (Math.abs(value) < 0.0005 ? 0 : value).toFixed(3);
+      const omega = () => 2 * Math.PI * state.k / 113;
+      const headings = {
+        embedding: [
+          ["01 / Representación", "01 / Representation"],
+          ["Evolución del embedding", "Embedding evolution"],
+          ["Sigue un número desde su token hasta sus coordenadas. Después, descubre la geometría de las señales periódicas.", "Follow a number from its token to its coordinates. Then discover the geometry of periodic signals."],
+          ["El embedding representa cada número; las proyecciones permiten ver su estructura.", "The embedding represents each number; projections let us see its structure."]
+        ],
+        attention: [
+          ["02 / Intercambio de información", "02 / Exchanging information"],
+          ["Attention: reunir las señales", "Attention: gathering the signals"],
+          ["Los vectores del embedding ahora se comunican. Sigue una cabeza y observa qué información recibe cada token.", "The embedding vectors now communicate. Follow a head and see what information each token receives."],
+          ["La atención mezcla información entre posiciones y entrega un vector contextual al MLP.", "Attention mixes information across positions and delivers a contextual vector to the MLP."]
+        ],
+        mlp: [
+          ["03 / Transformación no lineal", "03 / Nonlinear transformation"],
+          ["MLP: combinar las señales", "MLP: combining the signals"],
+          ["El mismo vector que sale de attention se expande, pasa por ReLU y vuelve a 128 dimensiones.", "The same vector that leaves attention expands, passes through ReLU and returns to 128 dimensions."],
+          ["Attention reúne información; el MLP la transforma. Unembedding convierte el vector final en logits.", "Attention gathers information; the MLP transforms it. Unembedding converts the final vector into logits."]
+        ]
+      };
 
+      // A deterministic toy forward pass keeps all numerical views consistent.
+      // These weights are illustrative, not a checkpoint or a recovered Fourier circuit.
+      let seed = 1977;
+      function randomWeight() {
+        seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+        return ((seed >>> 0) / 4294967296) * 2 - 1;
+      }
+      function matrix(input, output, gain = 1) {
+        const scale = Math.sqrt(3 / input) * gain;
+        return Array.from({ length: output }, () => Float64Array.from({ length: input }, () => randomWeight() * scale));
+      }
+      function project(vector, weights, bias) {
+        return weights.map((row, index) => {
+          let value = bias ? bias[index] : 0;
+          for (let d = 0; d < vector.length; d++) value += vector[d] * row[d];
+          return value;
+        });
+      }
+      const heads = Array.from({ length: 4 }, () => ({ q: matrix(128, 32, 1.8), k: matrix(128, 32, 1.8), v: matrix(128, 32) }));
+      const outputWeights = matrix(128, 128, 0.65);
+      const mlpIn = matrix(128, 512);
+      const mlpOut = matrix(512, 128, 0.5);
+      const mlpBias = Array.from({ length: 512 }, () => randomWeight() * 0.12);
+      function embeddingValue(token, dimension) {
+        const angle = 2 * Math.PI * token / 113;
+        const phase = dimension * 0.77 + 0.42;
+        return 0.76 * Math.sin(angle * state.k + phase)
+          + 0.13 * Math.sin(angle * (2 * state.k + 1) + dimension * 1.1)
+          + (token === 113 ? 0.08 * Math.cos(dimension) : 0);
+      }
+      function model() {
+        const key = `${state.x}:${state.y}:${state.k}`;
+        if (cachedModel && cachedKey === key) return cachedModel;
+        const h0 = [state.x, state.y, 113].map((token, position) =>
+          Array.from({ length: 128 }, (_, d) => embeddingValue(token, d) + 0.12 * Math.sin((position + 1) * (d + 1) * 0.67)));
+        const attention = heads.map((head) => {
+          const q = h0.map((h) => project(h, head.q));
+          const k = h0.map((h) => project(h, head.k));
+          const v = h0.map((h) => project(h, head.v));
+          const weights = q.map((query) => {
+            const scores = k.map((keyVector) => query.reduce((sum, value, d) => sum + value * keyVector[d], 0) / Math.sqrt(32));
+            const max = Math.max(...scores);
+            const exp = scores.map((score) => Math.exp(score - max));
+            const total = exp.reduce((sum, value) => sum + value, 0);
+            return exp.map((value) => value / total);
+          });
+          const values = weights.map((row) => Array.from({ length: 32 }, (_, d) => row.reduce((sum, weight, t) => sum + weight * v[t][d], 0)));
+          return { weights, values };
+        });
+        const contextual = h0.map((h, t) => {
+          const combined = attention.flatMap((head) => head.values[t]);
+          return project(combined, outputWeights).map((value, d) => value + h[d]);
+        });
+        const mlp = contextual.map((h) => {
+          const z = project(h, mlpIn, mlpBias);
+          const a = z.map((value) => Math.max(0, value));
+          const delta = project(a, mlpOut);
+          return { z, a, delta, h1: h.map((value, d) => value + delta[d]) };
+        });
+        cachedKey = key;
+        cachedModel = { h0, attention, contextual, mlp };
+        return cachedModel;
+      }
+
+      function text(x, y, value, className = "", anchor = "middle", color = "") {
+        return `<text x="${x}" y="${y}" class="${className}" text-anchor="${anchor}"${color ? ` style="fill:${color}"` : ""}>${value}</text>`;
+      }
+      function circle(x, y, value, radius = 7, color = colors.paper) {
+        const alpha = Math.min(0.92, 0.08 + Math.abs(value) * 0.7);
+        return `<circle class="node" cx="${x}" cy="${y}" r="${radius}" fill-opacity="${alpha}" style="fill:${color};stroke:${color}"><title>${format(value)}</title></circle>`;
+      }
+      function wire(path, color = colors.line, width = 1.5, opacity = 1) {
+        return `<path d="${path}" fill="none" stroke="${color}" stroke-width="${width}" opacity="${opacity}"/>`;
+      }
+      function seriesPath(fn, left, width, center, amplitude) {
+        return Array.from({ length: 113 }, (_, token) => `${token ? "L" : "M"}${(left + token * width / 112).toFixed(2)},${(center - fn(token) * amplitude).toFixed(2)}`).join(" ");
+      }
+      function linePlot(fn, color, left, width, center, amplitude, strokeWidth = 2) {
+        return `<path d="${seriesPath(fn, left, width, center, amplitude)}" fill="none" stroke="${color}" stroke-width="${strokeWidth}"/>`;
+      }
+      function plotAxes(left, right, center, top, bottom) {
+        return `<path class="axis" d="M${left},${top} V${bottom} M${left},${center} H${right}"/>`;
+      }
+
+      $("lesson-dimensions").innerHTML = visibleDimensions.map((d) =>
+        `${d === 126 ? '<span aria-hidden="true">⋮</span>' : ""}<button type="button" data-lesson-dimension="${d}"><i></i>d${d + 1}</button>`).join("");
+      function renderEmbedding() {
+        const rows = [...new Set([0, 1, 2, state.x, state.y])].filter((n) => n !== 112).sort((a, b) => a - b);
+        rows.push("⋮", 112, "=");
+        const frameHeight = rows.length * 27 + 15;
+        let tokens = `<rect class="frame" x="38" y="29" width="103" height="${frameHeight}" rx="10"/>`;
+        ["x", "y", "="].forEach((label, t) => { tokens += text(59 + 30 * t, 19, label, "math-label"); });
+        rows.forEach((row, index) => {
+          const y = 49 + index * 27;
+          tokens += text(27, y + 5, row, "", "end");
+          for (let t = 0; t < 3; t++) {
+            if (row === "⋮") { tokens += text(59 + t * 30, y + 5, "⋮"); continue; }
+            const active = row === [state.x, state.y, "="][t];
+            tokens += circle(59 + t * 30, y, active ? 1.3 : 0, 8, active ? [colors.cx, colors.cy, colors.paper][t] : colors.paper);
+          }
+        });
+        tokens += text(88, frameHeight + 53, "114×3");
+        $("lesson-tokens").setAttribute("viewBox", `0 0 150 ${frameHeight + 66}`);
+        $("lesson-tokens").innerHTML = tokens;
+        lab.querySelectorAll("[data-lesson-dimension]").forEach((button) => {
+          const d = Number(button.dataset.lessonDimension);
+          const value = embeddingValue(state.x, d);
+          button.setAttribute("aria-pressed", String(d === state.dimension));
+          button.setAttribute("aria-label", `${tr("Coordenada", "Coordinate")} ${d + 1}: ${format(value)}`);
+          button.title = `E[${state.x}, ${d + 1}] = ${format(value)}`;
+          button.querySelector("i").style.background = `rgba(228,210,166,${0.08 + Math.abs(value) * 0.85})`;
+        });
+        $("lesson-coordinate-title").textContent = tr(`Coordenada ${state.dimension + 1} del vector`, `Vector coordinate ${state.dimension + 1}`);
+        const currentValue = embeddingValue(state.x, state.dimension);
+        $("lesson-coordinate-value").textContent = `E[${state.x}, ${state.dimension + 1}] = ${format(currentValue)}`;
+        $("lesson-curve-axes").innerHTML = plotAxes(38, 678, 120, 20, 221)
+          + text(22, 38, "+1", "", "end") + text(22, 125, "0", "", "end") + text(22, 212, "−1", "", "end")
+          + [0, 28, 56, 84, 112].map((v) => text(38 + v * 640 / 112, 245, v)).join("") + text(678, 18, tr("token x", "token x"), "small-label", "end");
+        $("lesson-curve-line").setAttribute("d", seriesPath((token) => embeddingValue(token, state.dimension), 38, 640, 120, 87));
+        $("lesson-curve-samples").innerHTML = Array.from({ length: 113 }, (_, token) =>
+          `<circle cx="${38 + token * 640 / 112}" cy="${120 - embeddingValue(token, state.dimension) * 87}" r="2.2" fill="${colors.paper}"/>`).join("");
+        const px = 38 + state.x * 640 / 112;
+        const py = 120 - currentValue * 87;
+        $("lesson-curve-guide").setAttribute("d", `M${px},20 V221`);
+        const handle = $("lesson-curve-handle");
+        handle.setAttribute("transform", `translate(${px},${py})`);
+        handle.setAttribute("aria-valuenow", state.x);
+        handle.setAttribute("aria-valuetext", `x = ${state.x}, E = ${format(currentValue)}`);
+        $("lesson-x-range").value = state.x;
+        $("lesson-x-readout").textContent = `${state.x} / 112`;
+        const w = omega();
+        const waveX = 16 + state.x * 346 / 112;
+        $("lesson-waves").innerHTML = plotAxes(16, 362, 62, 8, 116)
+          + linePlot((t) => Math.cos(w * t), colors.cx, 16, 346, 62, 43)
+          + linePlot((t) => Math.sin(w * t), colors.sx, 16, 346, 62, 43)
+          + `<path class="guide" d="M${waveX},8 V116"/>`
+          + circle(waveX, 62 - Math.cos(w * state.x) * 43, 1, 4, colors.cx)
+          + circle(waveX, 62 - Math.sin(w * state.x) * 43, 1, 4, colors.sx);
+        const cx = 110 + 62 * Math.cos(w * state.x);
+        const cy = 90 - 62 * Math.sin(w * state.x);
+        $("lesson-circle").innerHTML = Array.from({ length: 113 }, (_, t) =>
+          `<circle cx="${110 + 62 * Math.cos(w * t)}" cy="${90 - 62 * Math.sin(w * t)}" r="1.3" fill="${colors.paper}" opacity=".5"/>`).join("")
+          + wire("M28,90 H201", colors.cx, 1) + wire("M110,14 V167", colors.sx, 1)
+          + wire(`M110,90 L${cx},${cy}`, colors.paper)
+          + `<path class="guide" d="M${cx},90 V${cy} H110"/>` + circle(cx, cy, 1, 5)
+          + text(201, 108, "cos", "", "end", colors.cx) + text(119, 17, "sin", "", "start", colors.sx)
+          + text(110, 185, `x = ${state.x}`, "math-label");
+      }
+
+      function renderAttention() {
+        const data = model();
+        const current = data.attention[state.head];
+        const row = current.weights[state.token];
+        lab.querySelectorAll("[data-lesson-head]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.lessonHead) === state.head)));
+        $("lesson-query").value = state.token;
+        let routing = "";
+        [state.x, state.y, "="].forEach((value, index) => {
+          const y = 55 + 79 * index;
+          const color = [colors.cx, colors.cy, colors.paper][index];
+          routing += wire(`M75,${y} C160,${y} 191,134 270,134`, color, 1 + row[index] * 7, 0.35 + row[index] * 0.6)
+            + circle(56, y, 0.65, 19, color) + text(56, y + 6, labels[index], "math-label", "middle", color)
+            + text(56, y + 36, index < 2 ? `= ${value}` : "113", "small-label")
+            + text(162, 48 + index * 86, `${(row[index] * 100).toFixed(1)}%`, "", "middle", color);
+        });
+        routing += `<circle class="frame" cx="293" cy="134" r="22"/>` + text(293, 141, labels[state.token], "math-label")
+          + text(293, 185, tr("recibe Σ AᵢVᵢ", "receives Σ AᵢVᵢ"), "small-label")
+          + text(175, 266, tr("3 tokens · 32 dimensiones por cabeza", "3 tokens · 32 dimensions per head"), "small-label");
+        $("lesson-attention-routing").innerHTML = routing;
+        let heatmap = '<span class="heat-axis">Q↓</span>' + labels.map((label) => `<span class="heat-axis">${label}</span>`).join("");
+        current.weights.forEach((weights, query) => {
+          heatmap += `<span class="heat-axis">${labels[query]}</span>`;
+          weights.forEach((value, source) => {
+            heatmap += `<button type="button" data-lesson-row="${query}" data-source="${source}" data-weight="${value}" data-selected="${query === state.token}" aria-pressed="${query === state.token}" aria-label="${tr("Consulta", "Query")} ${labels[query]}, ${tr("fuente", "source")} ${labels[source]}: ${(value * 100).toFixed(1)}%" style="background:rgba(228,210,166,${0.06 + value * 0.88});color:${value > 0.62 ? "#080905" : colors.paper}">${value.toFixed(2)}</button>`;
+          });
+        });
+        $("lesson-attention-map").innerHTML = heatmap;
+        let output = "";
+        for (let h = 0; h < 4; h++) {
+          const x = 16 + h * 65;
+          output += text(x + 22, 20, `H${h + 1}`, "", "middle", h === state.head ? colors.cx : colors.muted)
+            + `<rect class="frame" x="${x}" y="33" width="45" height="69" rx="5" style="stroke:${h === state.head ? colors.cx : colors.line}"/>`;
+          for (let d = 0; d < 6; d++) output += circle(x + 13 + d % 2 * 19, 47 + Math.floor(d / 2) * 20, data.attention[h].values[state.token][d], 5);
+          output += wire(`M${x + 22},104 V123 H136`);
+        }
+        output += wire("M136,123 V154") + text(156, 143, "Wₒ", "math-label", "start")
+          + wire("M22,168 H120") + text(23, 155, "h₀", "math-label", "start")
+          + '<circle class="frame" cx="136" cy="168" r="15"/>' + text(136, 175, "+", "math-label")
+          + wire("M136,183 V206") + '<rect class="frame" x="13" y="207" width="256" height="38" rx="6"/>';
+        for (let d = 0; d < 8; d++) output += circle(29 + d * 32, 226, data.contextual[state.token][d], 7);
+        output += text(140, 267, "h_attn · 128", "math-label");
+        $("lesson-attention-output").innerHTML = output;
+        $("lesson-attention-explanation").textContent = tr(
+          `En H${state.head + 1}, «${labels[state.token]}» toma ${(row[0] * 100).toFixed(1)}% de Vₓ, ${(row[1] * 100).toFixed(1)}% de Vᵧ y ${(row[2] * 100).toFixed(1)}% de V₌. Cambia la cabeza o el ejemplo y sigue las conexiones.`,
+          `In H${state.head + 1}, '${labels[state.token]}' takes ${(row[0] * 100).toFixed(1)}% from Vₓ, ${(row[1] * 100).toFixed(1)}% from Vᵧ and ${(row[2] * 100).toFixed(1)}% from V₌. Change the head or example and follow the connections.`);
+      }
+
+      function renderMlp() {
+        const data = model();
+        const h = data.contextual[state.token];
+        const current = data.mlp[state.token];
+        const indices = Array.from({ length: 11 }, (_, index) => index).concat(state.neuron > 10 ? state.neuron : 511);
+        lab.querySelectorAll("[data-lesson-token]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.lessonToken) === state.token)));
+        $("lesson-mlp-token").textContent = `${labels[state.token]} · 128 ${tr("dimensiones", "dimensions")}`;
+        let network = text(65, 21, "h_attn", "math-label") + text(325, 21, "ReLU", "math-label") + text(578, 21, "MLP(h)", "math-label");
+        indices.forEach((neuron, index) => {
+          const ny = 47 + index * 17;
+          for (let d = 0; d < 8; d++) {
+            const y = 54 + d * 25;
+            const selected = neuron === state.neuron;
+            const inStrength = Math.min(1, Math.abs(mlpIn[neuron][d]) * 8);
+            const outStrength = Math.min(1, Math.abs(mlpOut[d][neuron]) * 15);
+            network += wire(`M74,${y} L315,${ny}`, selected ? colors.cx : colors.paper, selected ? 0.8 + inStrength * 1.5 : .6, selected ? .3 + inStrength * .6 : .09)
+              + wire(`M335,${ny} L569,${y}`, selected ? colors.cx : colors.paper, selected ? .8 + outStrength * 1.5 : .6, selected ? .3 + outStrength * .6 : .09);
+          }
+        });
+        for (let d = 0; d < 8; d++) network += circle(65, 54 + d * 25, h[d], 9) + circle(578, 54 + d * 25, current.delta[d], 9);
+        indices.forEach((neuron, index) => {
+          const selected = neuron === state.neuron;
+          network += `<g data-neuron="${neuron}" role="button" tabindex="0" aria-pressed="${selected}" aria-label="${tr("Neurona", "Neuron")} ${neuron + 1}, ReLU = ${format(current.a[neuron])}">`
+            + `<circle class="hit-target" cx="325" cy="${47 + index * 17}" r="8" style="stroke-width:0"/>`
+            + circle(325, 47 + index * 17, current.a[neuron], selected ? 8 : 6, selected ? colors.cx : colors.paper) + '</g>';
+        });
+        network += text(65, 255, "128") + text(325, 255, "512") + text(578, 255, "128")
+          + text(181, 248, "W_in", "small-label") + text(466, 248, "W_out", "small-label")
+          + text(325, 290, "h₁ = h_attn + MLP(h_attn)", "math-label");
+        $("lesson-network").innerHTML = network;
+        const z = current.z[state.neuron];
+        const a = current.a[state.neuron];
+        const bound = Math.max(1, Math.ceil(Math.abs(z) * 1.3));
+        const pointX = 160 + z / bound * 118;
+        const pointY = 125 - a / bound * 101;
+        $("lesson-activation").innerHTML = plotAxes(28, 292, 125, 14, 140)
+          + wire("M160,14 V140") + wire("M42,125 H160 L278,24", colors.paper, 2.5)
+          + `<path class="guide" d="M${pointX},125 V${pointY} H160"/>` + circle(pointX, pointY, 1, 6, colors.cx)
+          + text(42, 155, `−${bound}`) + text(160, 155, "0") + text(278, 155, bound) + text(298, 140, "z");
+        $("lesson-neuron").value = state.neuron;
+        $("lesson-neuron-index").textContent = state.neuron + 1;
+        $("lesson-z").textContent = format(z);
+        $("lesson-a").textContent = format(a);
+        const w = omega();
+        const cc = (t) => Math.cos(w * t) * Math.cos(w * state.y);
+        const minusSS = (t) => -Math.sin(w * t) * Math.sin(w * state.y);
+        const result = (t) => Math.cos(w * (t + state.y));
+        $("lesson-identity-value").textContent = `${format(cc(state.x))} − (${format(-minusSS(state.x))}) = ${format(result(state.x))}`;
+        const point = 25 + state.x * 423 / 112;
+        $("lesson-product-plot").innerHTML = plotAxes(25, 448, 80, 14, 145)
+          + linePlot(cc, colors.cx, 25, 423, 80, 57, 1.5)
+          + linePlot(minusSS, colors.sx, 25, 423, 80, 57, 1.5)
+          + linePlot(result, colors.paper, 25, 423, 80, 57, 2.7)
+          + `<path class="guide" d="M${point},14 V145"/>` + circle(point, 80 - result(state.x) * 57, 1, 5)
+          + text(25, 165, "0") + text(448, 165, "112") + text(451, 73, "x", "", "start");
+      }
+
+      function render() {
+        lab.querySelectorAll("[data-es]").forEach((element) => { element.textContent = activeLanguage === "en" ? element.dataset.en : element.dataset.es; });
+        lab.querySelectorAll("[data-label-es]").forEach((element) => element.setAttribute("aria-label", activeLanguage === "en" ? element.dataset.labelEn : element.dataset.labelEs));
+        const descriptions = {
+          "lesson-tokens": ["Tokens de entrada", "Input tokens"],
+          "lesson-curve": ["Coordenada del embedding frente al token", "Embedding coordinate across tokens"],
+          "lesson-waves": ["Seno y coseno", "Sine and cosine"],
+          "lesson-circle": ["Proyección circular ideal", "Ideal circular projection"],
+          "lesson-attention-routing": ["Flujo de atención entre tokens", "Attention flow between tokens"],
+          "lesson-attention-map": ["Pesos de atención", "Attention weights"],
+          "lesson-attention-output": ["Cabezas concatenadas y conexión residual", "Concatenated heads and residual connection"],
+          "lesson-network": ["Red MLP con 128 entradas, 512 neuronas y 128 salidas", "MLP with 128 inputs, 512 neurons and 128 outputs"],
+          "lesson-activation": ["Función ReLU", "ReLU function"],
+          "lesson-product-plot": ["Productos trigonométricos y su suma", "Trigonometric products and their sum"]
+        };
+        Object.entries(descriptions).forEach(([id, copy]) => $(id).setAttribute("aria-label", tr(...copy)));
+        const copy = headings[state.page];
+        ["lesson-chapter", "lesson-title", "lesson-intro", "lesson-takeaway"].forEach((id, index) => { $(id).textContent = tr(...copy[index]); });
+        $("lesson-x").value = state.x;
+        $("lesson-y").value = state.y;
+        $("lesson-frequency").value = state.k;
+        $("lesson-result").textContent = (state.x + state.y) % 113;
+        lab.querySelectorAll("[data-lesson-page]").forEach((button) => {
+          if (button.dataset.lessonPage === state.page) button.setAttribute("aria-current", "step");
+          else button.removeAttribute("aria-current");
+        });
+        pages.forEach((page) => { $(`lesson-${page}`).hidden = page !== state.page; });
+        $("lesson-next").textContent = state.page === "embedding" ? tr("Seguir hacia attention →", "Continue to attention →")
+          : state.page === "attention" ? tr("Llevar este vector al MLP →", "Take this vector to the MLP →") : tr("Volver al pipeline →", "Return to the pipeline →");
+        if (state.page === "embedding") renderEmbedding();
+        else if (state.page === "attention") renderAttention();
+        else renderMlp();
+      }
+      function goTo(page) {
+        state.page = page;
+        render();
+        lab.scrollTop = 0;
+        $("lesson-title").focus({ preventScroll: true });
+      }
+      function open(page, opener) {
+        const sourceX = tokenValueByRow.get(selectedTokenRows.get("92"));
+        const sourceY = tokenValueByRow.get(selectedTokenRows.get("119.5"));
+        const signature = `${sourceX}:${sourceY}`;
+        if (signature !== previousSource) {
+          state.x = sourceX ?? 1;
+          state.y = sourceY ?? 2;
+          previousSource = signature;
+        }
+        returnTarget = opener;
+        stageElement.inert = true;
+        lab.hidden = false;
+        lab.appendChild(languageSwitcher);
+        document.body.classList.add("lesson-open");
+        goTo(page);
+      }
+      function close() {
+        if (pointerId !== null && $("lesson-curve-handle").hasPointerCapture(pointerId)) $("lesson-curve-handle").releasePointerCapture(pointerId);
+        pointerId = null;
+        lab.hidden = true;
+        stageElement.inert = false;
+        document.body.insertBefore(languageSwitcher, document.body.firstChild);
+        document.body.classList.remove("lesson-open");
+        returnTarget?.focus({ preventScroll: true });
+      }
+
+      // Capture only the three review entry points; the original SVG pipeline keeps its handlers.
+      function reviewEntry(target) {
+        const element = target.closest?.("#attention-trigger, #mlp-trigger, #embedding-next");
+        if (!element) return null;
+        return { element, page: element.id === "attention-trigger" ? "attention" : element.id === "mlp-trigger" ? "mlp" : "embedding" };
+      }
+      document.addEventListener("click", (event) => {
+        const entry = reviewEntry(event.target);
+        if (!entry) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        open(entry.page, entry.element);
+      }, true);
+      lab.addEventListener("click", (event) => {
+        const button = event.target.closest("button, [data-neuron]");
+        if (!button) return;
+        if (button.id === "lesson-close") { close(); return; }
+        if (button.id === "lesson-next") {
+          if (state.page === "mlp") close();
+          else goTo(pages[pages.indexOf(state.page) + 1]);
+          return;
+        }
+        if (button.dataset.lessonPage) { goTo(button.dataset.lessonPage); return; }
+        if (button.hasAttribute("data-lesson-dimension")) { state.dimension = Number(button.dataset.lessonDimension); renderEmbedding(); }
+        if (button.hasAttribute("data-lesson-head")) { state.head = Number(button.dataset.lessonHead); renderAttention(); }
+        if (button.hasAttribute("data-lesson-token")) { state.token = Number(button.dataset.lessonToken); renderMlp(); }
+        if (button.hasAttribute("data-lesson-row")) {
+          state.token = Number(button.dataset.lessonRow);
+          const source = button.dataset.source;
+          renderAttention();
+          lab.querySelector(`[data-lesson-row="${state.token}"][data-source="${source}"]`).focus({ preventScroll: true });
+        }
+        if (button.hasAttribute("data-neuron")) {
+          state.neuron = Number(button.dataset.neuron);
+          renderMlp();
+          lab.querySelector(`[data-neuron="${state.neuron}"]`).focus({ preventScroll: true });
+        }
+      });
+      ["x", "y"].forEach((key) => {
+        const input = $(`lesson-${key}`);
+        input.addEventListener("input", () => {
+          if (input.value === "") return;
+          state[key] = clampToken(input.value);
+          render();
+        });
+        input.addEventListener("change", () => { state[key] = input.value === "" ? state[key] : clampToken(input.value); render(); });
+      });
+      $("lesson-frequency").addEventListener("change", (event) => { state.k = Number(event.target.value); render(); });
+      $("lesson-query").addEventListener("change", (event) => { state.token = Number(event.target.value); renderAttention(); });
+      $("lesson-neuron").addEventListener("input", (event) => { state.neuron = Number(event.target.value); renderMlp(); });
+      $("lesson-x-range").addEventListener("input", (event) => { state.x = clampToken(event.target.value); render(); });
+      languageButtons.forEach((button) => button.addEventListener("click", () => { if (!lab.hidden) render(); }));
+
+      function tokenFromPointer(event) {
+        const svg = $("lesson-curve");
+        const transform = svg.getScreenCTM();
+        if (!transform) return state.x;
+        const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform.inverse());
+        return clampToken((point.x - 38) / 640 * 112);
+      }
+      const handle = $("lesson-curve-handle");
+      handle.addEventListener("pointerdown", (event) => {
+        if (!event.isPrimary || event.button !== 0) return;
+        event.preventDefault();
+        pointerId = event.pointerId;
+        handle.setPointerCapture(pointerId);
+        handle.focus({ preventScroll: true });
+      });
+      handle.addEventListener("pointermove", (event) => {
+        if (pointerId !== event.pointerId) return;
+        state.x = tokenFromPointer(event);
+        render();
+      });
+      function stopDrag(event) {
+        if (event.pointerId !== pointerId) return;
+        if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+        pointerId = null;
+      }
+      handle.addEventListener("pointerup", stopDrag);
+      handle.addEventListener("pointercancel", stopDrag);
+      handle.addEventListener("lostpointercapture", () => { pointerId = null; });
+      $("lesson-curve").addEventListener("click", (event) => {
+        if (event.target.closest("#lesson-curve-handle")) return;
+        state.x = tokenFromPointer(event);
+        render();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (lab.hidden) {
+          const entry = reviewEntry(event.target);
+          if (!entry || !["Enter", " "].includes(event.key)) return;
+          event.preventDefault(); event.stopImmediatePropagation(); open(entry.page, entry.element);
+          return;
+        }
+        if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); close(); return; }
+        if (event.target === handle && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {
+          event.preventDefault();
+          state.x = event.key === "Home" ? 0 : event.key === "End" ? 112 : clampToken(state.x + (["ArrowRight", "ArrowUp"].includes(event.key) ? 1 : -1));
+          render();
+        }
+        if (event.target.hasAttribute("data-neuron") && ["Enter", " "].includes(event.key)) {
+          event.preventDefault(); event.target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        }
+        if (event.key === "Tab") {
+          const focusable = [...lab.querySelectorAll('button, input, select, a, [tabindex="0"]')].filter((el) => !el.disabled && el.getClientRects().length > 0);
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && (document.activeElement === first || document.activeElement === $("lesson-title"))) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+      }, true);
+    })();
+  </script>
 </body>
 </html>
