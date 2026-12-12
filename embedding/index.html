@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transformer Pipeline Visual</title>
+  <link rel="stylesheet" href="styles.css">
+
+</head>
+<body>
+  <main class="stage" aria-label="Visualizacion de un pipeline transformer">
+    <section class="diagram">
+      <svg viewBox="0 0 1180 365" role="img" aria-labelledby="diagram-title diagram-desc">
+        <title id="diagram-title">Pipeline de embedding, probes, attention, MLP y unembedding</title>
+        <desc id="diagram-desc">
+          Diagrama oscuro inspirado en una arquitectura transformer, desde una entrada x y hasta una salida 114 por 1.
+        </desc>
+
+        <defs>
+          <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+            <path class="arrow" d="M 0 0 L 10 5 L 0 10 z"></path>
+          </marker>
+          <marker id="attention-arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#b9aa83"></path>
+          </marker>
+
+          <linearGradient id="panelGrad" x1="0" x2="1">
+            <stop offset="0%" stop-color="#070703" />
+            <stop offset="100%" stop-color="#13110b" />
+          </linearGradient>
+
+          <symbol id="token-block" viewBox="0 0 190 365" overflow="visible">
+            <text class="title" x="119.5" y="33" text-anchor="middle">x&nbsp;&nbsp;y =</text>
+            <rect class="box" x="72" y="48" width="95" height="285" rx="10"></rect>
+
+            <g class="number" text-anchor="end">
+              <text x="60" y="74">0</text>
+              <text x="60" y="98">1</text>
+              <text x="60" y="122">2</text>
+              <text x="60" y="146">3</text>
+              <text x="60" y="170">4</text>
+              <text x="60" y="194">5</text>
+              <text x="60" y="218">6</text>
+              <circle class="tiny-dot" cx="56" cy="238" r="2.8"></circle>
+              <circle class="tiny-dot" cx="56" cy="250" r="2.8"></circle>
+              <circle class="tiny-dot" cx="56" cy="262" r="2.8"></circle>
+              <text x="60" y="287">112</text>
+              <text x="60" y="313">113</text>
+            </g>
+
+            <g>
+              <circle class="grid-dot" cx="92" cy="69" r="9"></circle>
+              <circle class="grid-dot" cx="119.5" cy="69" r="9"></circle>
+              <circle class="grid-dot" cx="147" cy="69" r="9"></circle>
+              <circle class="grid-dot" cx="92" cy="93" r="9"></circle>
+              <circle class="grid-dot" cx="119.5" cy="93" r="9"></circle>
+              <circle class="grid-dot" cx="147" cy="93" r="9"></circle>
+              <circle class="grid-dot" cx="92" cy="117" r="9"></circle>
+              <circle class="grid-dot" cx="119.5" cy="117" r="9"></circle>
+              <circle class="grid-dot" cx="147" cy="117" r="9"></circle>
+              <circle class="grid-dot" cx="92" cy="141" r="9"></circle>
+              <circle class="grid-dot" cx="119.5" cy="141" r="9"></circle>
+              <circle class="grid-dot" cx="147" cy="141" r="9"></circle>
+              <circle class="grid-dot" cx="92" cy="165" r="9"></circle>
+              <circle class="grid-dot" cx="119.5" cy="165" r="9"></circle>
+              <circle class="grid-dot" cx="147" cy="165" r="9"></circle>
+              <circle class="grid-dot" cx="92" cy="189" r="9"></circle>
+              <circle class="grid-dot" cx="119.5" cy="189" r="9"></circle>
+              <circle class="grid-dot" cx="147" cy="189" r="9"></circle>
+              <circle class="grid-dot" cx="92" cy="213" r="9"></circle>
+              <circle class="grid-dot" cx="119.5" cy="213" r="9"></circle>
+              <circle class="grid-dot" cx="147" cy="213" r="9"></circle>
+              <circle class="tiny-dot" cx="92" cy="238" r="2.8"></circle>
+              <circle class="tiny-dot" cx="119.5" cy="238" r="2.8"></circle>
+              <circle class="tiny-dot" cx="147" cy="238" r="2.8"></circle>
+              <circle class="tiny-dot" cx="92" cy="250" r="2.8"></circle>
+              <circle class="tiny-dot" cx="119.5" cy="250" r="2.8"></circle>
+              <circle class="tiny-dot" cx="147" cy="250" r="2.8"></circle>
+              <circle class="tiny-dot" cx="92" cy="262" r="2.8"></circle>
+              <circle class="tiny-dot" cx="119.5" cy="262" r="2.8"></circle>
+              <circle class="tiny-dot" cx="147" cy="262" r="2.8"></circle>
+              <circle class="grid-dot" cx="92" cy="286" r="9"></circle>
+              <circle class="grid-dot" cx="119.5" cy="286" r="9"></circle>
+              <circle class="grid-dot" cx="147" cy="286" r="9"></circle>
+              <circle class="grid-dot" cx="92" cy="312" r="9"></circle>
+              <circle class="grid-dot" cx="119.5" cy="312" r="9"></circle>
+              <circle class="grid-dot" cx="147" cy="312" r="9"></circle>
+            </g>
+            <text class="caption" x="119.5" y="352" text-anchor="middle">114×3</text>
+          </symbol>
+        </defs>
+
+        <!-- Input matrix -->
+        <g class="input-cluster token-block-instance" transform="translate(18 0)"></g>
+
+        <path class="wire" d="M188 178 L263 178" marker-end="url(#arrowhead)"></path>
+        <text class="caption" x="196" y="204">EMBED</text>
+
+        <!-- Sparse linear probe left -->
+        <rect class="box" x="278" y="91" width="74" height="222" rx="8"></rect>
+
+        <g id="initial-h0-visual">
+          <circle class="tiny-dot" cx="296" cy="112" r="7"></circle>
+          <circle class="tiny-dot" cx="315" cy="112" r="7"></circle>
+          <circle class="tiny-dot" cx="334" cy="112" r="7"></circle>
+          <circle class="tiny-dot" cx="296" cy="136" r="7"></circle>
+          <circle class="tiny-dot" cx="315" cy="136" r="7"></circle>
+          <circle class="tiny-dot" cx="334" cy="136" r="7"></circle>
+          <circle class="tiny-dot" cx="296" cy="160" r="7"></circle>
+          <circle class="tiny-dot" cx="315" cy="160" r="7"></circle>
+          <circle class="tiny-dot" cx="334" cy="160" r="7"></circle>
+          <circle class="tiny-dot" cx="296" cy="184" r="7"></circle>
+          <circle class="tiny-dot" cx="315" cy="184" r="7"></circle>
+          <circle class="tiny-dot" cx="334" cy="184" r="7"></circle>
+          <circle class="tiny-dot" cx="296" cy="208" r="7"></circle>
+          <circle class="tiny-dot" cx="315" cy="208" r="7"></circle>
+          <circle class="tiny-dot" cx="334" cy="208" r="7"></circle>
+          <circle class="tiny-dot" cx="296" cy="230" r="2.4"></circle>
+          <circle class="tiny-dot" cx="296" cy="240" r="2.4"></circle>
+          <circle class="tiny-dot" cx="296" cy="250" r="2.4"></circle>
+          <circle class="tiny-dot" cx="315" cy="230" r="2.4"></circle>
+          <circle class="tiny-dot" cx="315" cy="240" r="2.4"></circle>
+          <circle class="tiny-dot" cx="315" cy="250" r="2.4"></circle>
+          <circle class="tiny-dot" cx="334" cy="230" r="2.4"></circle>
+          <circle class="tiny-dot" cx="334" cy="240" r="2.4"></circle>
+          <circle class="tiny-dot" cx="334" cy="250" r="2.4"></circle>
+          <circle class="tiny-dot" cx="296" cy="271" r="7"></circle>
+          <circle class="tiny-dot" cx="315" cy="271" r="7"></circle>
+          <circle class="tiny-dot" cx="334" cy="271" r="7"></circle>
+          <circle class="tiny-dot" cx="296" cy="295" r="7"></circle>
+          <circle class="tiny-dot" cx="315" cy="295" r="7"></circle>
+          <circle class="tiny-dot" cx="334" cy="295" r="7"></circle>
+        </g>
+        <text class="caption" x="315" y="337" text-anchor="middle">128×3</text>
+        <rect id="embedding-trigger" class="pipeline-trigger" data-block="embedding" x="270" y="83" width="90" height="262" rx="13" role="button" tabindex="0">
+          <title>Ver embeddings de token y posicion</title>
+        </rect>
+
+        <path class="wire" d="M354 178 L425 178" marker-end="url(#arrowhead)"></path>
+
+        <!-- Attention block -->
+        <rect class="box" x="428" y="39" width="220" height="313" rx="8" fill="url(#panelGrad)"></rect>
+        <text class="caption" x="538" y="333" text-anchor="middle">ATTENTION</text>
+
+        <defs>
+        <g id="attention-head-unit">
+          <rect class="attention-head-frame" x="94" y="78" width="442" height="240" rx="22"></rect>
+
+          <path class="attention-head-wire" d="M140 119 L210 148" marker-end="url(#attention-arrowhead)"></path>
+          <path class="attention-head-wire" d="M140 119 L210 248" marker-end="url(#attention-arrowhead)"></path>
+          <path class="attention-head-wire" d="M140 177 L210 148" marker-end="url(#attention-arrowhead)"></path>
+          <path class="attention-head-wire" d="M140 177 L210 248" marker-end="url(#attention-arrowhead)"></path>
+          <path class="attention-head-wire" d="M140 277 L210 148" marker-end="url(#attention-arrowhead)"></path>
+          <path class="attention-head-wire" d="M140 277 L210 248" marker-end="url(#attention-arrowhead)"></path>
+
+          <circle class="attention-head-node" cx="140" cy="119" r="18"></circle>
+          <circle class="attention-head-node" cx="210" cy="148" r="18"></circle>
+          <circle class="attention-head-node" cx="210" cy="248" r="18"></circle>
+          <circle class="attention-head-node" cx="140" cy="177" r="18"></circle>
+          <circle class="attention-head-tiny" cx="140" cy="215" r="2.7"></circle>
+          <circle class="attention-head-tiny" cx="140" cy="227" r="2.7"></circle>
+          <circle class="attention-head-tiny" cx="140" cy="239" r="2.7"></circle>
+          <circle class="attention-head-tiny" cx="210" cy="186" r="2.7"></circle>
+          <circle class="attention-head-tiny" cx="210" cy="198" r="2.7"></circle>
+          <circle class="attention-head-tiny" cx="210" cy="210" r="2.7"></circle>
+          <circle class="attention-head-node" cx="140" cy="277" r="18"></circle>
+          <circle class="attention-head-node" cx="300" cy="277" r="18"></circle>
+
+          <path class="attention-head-wire" d="M228 198 L250 198 L250 277 L282 277" marker-end="url(#attention-arrowhead)"></path>
+          <path class="attention-head-wire" d="M287 264 L313 290"></path>
+          <path class="attention-head-wire" d="M313 264 L287 290"></path>
+          <path class="attention-head-wire" d="M318 277 L504 277" marker-end="url(#attention-arrowhead)"></path>
+
+          <rect class="attention-head-grid" x="372" y="108" width="132" height="132"></rect>
+          <rect class="attention-head-fill" x="372" y="108" width="44" height="44"></rect>
+          <rect class="attention-head-fill lower" x="372" y="152" width="44" height="44"></rect>
+          <rect class="attention-head-fill lower" x="416" y="152" width="44" height="44"></rect>
+          <rect class="attention-head-fill lower" x="372" y="196" width="44" height="44"></rect>
+          <rect class="attention-head-fill lower" x="416" y="196" width="44" height="44"></rect>
+          <path class="attention-head-wire" d="M416 108 L416 240"></path>
+          <path class="attention-head-wire" d="M460 108 L460 240"></path>
+          <path class="attention-head-wire" d="M372 152 L504 152"></path>
+          <path class="attention-head-wire" d="M372 196 L504 196"></path>
+          <path class="attention-head-wire" d="M372 174 L300 174 L300 259" marker-end="url(#attention-arrowhead)"></path>
+        </g>
+        </defs>
+
+        <g class="attention-routing">
+          <path class="wire" d="M428 178 H456 Q466 178 466 168 V91.5 Q466 81.5 476 81.5 H482.5"></path>
+          <path class="wire" d="M466 147.5 L482.5 147.5"></path>
+          <path class="wire" d="M466 213.5 L482.5 213.5"></path>
+          <path class="wire" d="M456 178 Q466 178 466 188 V269.5 Q466 279.5 476 279.5 H482.5"></path>
+
+          <path class="wire" d="M593.5 81.5 H600 Q610 81.5 610 91.5 V168 Q610 178 620 178 H648"></path>
+          <path class="wire" d="M593.5 147.5 L610 147.5"></path>
+          <path class="wire" d="M593.5 213.5 L610 213.5"></path>
+          <path class="wire" d="M593.5 279.5 H600 Q610 279.5 610 269.5 V188 Q610 178 620 178"></path>
+        </g>
+
+        <use href="#attention-head-unit" transform="translate(459 32) scale(0.25)"></use>
+        <use href="#attention-head-unit" transform="translate(459 98) scale(0.25)"></use>
+        <use href="#attention-head-unit" transform="translate(459 164) scale(0.25)"></use>
+        <use href="#attention-head-unit" transform="translate(459 230) scale(0.25)"></use>
+
+        <path class="wire" d="M648 178 L752 178" marker-end="url(#arrowhead)"></path>
+
+        <!-- MLP -->
+        <rect class="box" x="755" y="39" width="180" height="313" rx="8"></rect>
+        <g id="mlp-content">
+          <g id="mlp-connections"></g>
+
+          <g id="mlp-left-column">
+            <circle class="mlp-node active" cx="785" cy="68" r="8.5"></circle>
+            <circle class="mlp-node active" cx="785" cy="96" r="8.5"></circle>
+            <circle class="mlp-node" cx="785" cy="124" r="8.5"></circle>
+            <circle class="mlp-node active" cx="785" cy="152" r="8.5"></circle>
+            <circle class="mlp-node" cx="785" cy="180" r="8.5"></circle>
+            <circle class="mlp-node active" cx="785" cy="208" r="8.5"></circle>
+            <circle class="mlp-ellipsis" cx="785" cy="228" r="2"></circle>
+            <circle class="mlp-ellipsis" cx="785" cy="238" r="2"></circle>
+            <circle class="mlp-ellipsis" cx="785" cy="248" r="2"></circle>
+            <circle class="mlp-node" cx="785" cy="276" r="8.5"></circle>
+          </g>
+
+          <g id="mlp-middle-column">
+            <circle class="mlp-node" cx="845" cy="54" r="8.5"></circle>
+            <circle class="mlp-node active" cx="845" cy="80" r="8.5"></circle>
+            <circle class="mlp-node" cx="845" cy="106" r="8.5"></circle>
+            <circle class="mlp-node active" cx="845" cy="132" r="8.5"></circle>
+            <circle class="mlp-node" cx="845" cy="158" r="8.5"></circle>
+            <circle class="mlp-node active" cx="845" cy="184" r="8.5"></circle>
+            <circle class="mlp-node" cx="845" cy="210" r="8.5"></circle>
+            <circle class="mlp-ellipsis" cx="845" cy="228" r="2"></circle>
+            <circle class="mlp-ellipsis" cx="845" cy="238" r="2"></circle>
+            <circle class="mlp-ellipsis" cx="845" cy="248" r="2"></circle>
+            <circle class="mlp-node active" cx="845" cy="270" r="8.5"></circle>
+            <circle class="mlp-node" cx="845" cy="296" r="8.5"></circle>
+          </g>
+
+          <g id="mlp-right-column">
+            <circle class="mlp-node active" cx="905" cy="68" r="8.5"></circle>
+            <circle class="mlp-node" cx="905" cy="96" r="8.5"></circle>
+            <circle class="mlp-node active" cx="905" cy="124" r="8.5"></circle>
+            <circle class="mlp-node" cx="905" cy="152" r="8.5"></circle>
+            <circle class="mlp-node active" cx="905" cy="180" r="8.5"></circle>
+            <circle class="mlp-node" cx="905" cy="208" r="8.5"></circle>
+            <circle class="mlp-ellipsis" cx="905" cy="228" r="2"></circle>
+            <circle class="mlp-ellipsis" cx="905" cy="238" r="2"></circle>
+            <circle class="mlp-ellipsis" cx="905" cy="248" r="2"></circle>
+            <circle class="mlp-node active" cx="905" cy="276" r="8.5"></circle>
+          </g>
+
+          <text class="label" x="845" y="324" text-anchor="middle">MULTILAYER</text>
+          <text class="label" x="845" y="344" text-anchor="middle">PERCEPTRON</text>
+
+          <path class="wire" d="M938 178 L1057 178" marker-end="url(#arrowhead)"></path>
+          <text class="caption" x="948" y="204">UNEMBED</text>
+        </g>
+
+        <!-- Output vector -->
+        <rect class="box" x="1060" y="48" width="61" height="285" rx="10"></rect>
+        <g id="output-content">
+          <g class="number" text-anchor="start" transform="translate(0 -2.5)">
+            <text x="1134" y="74">0</text>
+            <text x="1134" y="98">1</text>
+            <text x="1134" y="122">2</text>
+            <text x="1134" y="146">3</text>
+            <text x="1134" y="170">4</text>
+            <text x="1134" y="194">5</text>
+            <text x="1134" y="218">6</text>
+            <text id="output-result-label" x="1134" y="242">7</text>
+            <text x="1134" y="298">112</text>
+            <text x="1134" y="322">=</text>
+          </g>
+
+          <g id="output-cells" transform="translate(0 -2.5)">
+            <circle class="grid-dot output-cell" data-value="0" cx="1091" cy="69" r="8"></circle>
+            <circle class="grid-dot output-cell" data-value="1" cx="1091" cy="93" r="8"></circle>
+            <circle class="grid-dot output-cell" data-value="2" cx="1091" cy="117" r="8"></circle>
+            <circle class="grid-dot output-cell" data-value="3" cx="1091" cy="141" r="8"></circle>
+            <circle class="grid-dot output-cell" data-value="4" cx="1091" cy="165" r="8"></circle>
+            <circle class="grid-dot output-cell" data-value="5" cx="1091" cy="189" r="8"></circle>
+            <circle class="grid-dot output-cell" data-value="6" cx="1091" cy="213" r="8"></circle>
+            <circle id="output-result-cell" class="grid-dot output-cell" data-value="7" cx="1091" cy="237" r="8"></circle>
+            <circle class="tiny-dot" cx="1091" cy="255" r="2.4"></circle>
+            <circle class="tiny-dot" cx="1091" cy="265" r="2.4"></circle>
+            <circle class="tiny-dot" cx="1091" cy="275" r="2.4"></circle>
+            <circle class="grid-dot output-cell" data-value="112" cx="1091" cy="293" r="8"></circle>
+            <circle class="grid-dot" cx="1091" cy="317" r="8"></circle>
+          </g>
+
+          <text class="caption" x="1091" y="352" text-anchor="middle">114×1</text>
+        </g>
+
+        <rect id="attention-trigger" class="pipeline-trigger" data-block="attention" x="420" y="31" width="236" height="329" rx="14" role="button" tabindex="0">
+          <title>Seleccionar bloque de atencion</title>
+        </rect>
+        <rect id="mlp-trigger" class="pipeline-trigger" data-block="mlp" x="747" y="31" width="196" height="329" rx="14" role="button" tabindex="0">
+          <title>Seleccionar perceptron multicapa</title>
+        </rect>
+        <rect id="output-trigger" class="pipeline-trigger" data-block="output" x="1052" y="40" width="77" height="320" rx="14" role="button" tabindex="0">
+          <title>Seleccionar vector de salida</title>
+        </rect>
+
+        <g id="embedding-focus-layer">
+          <rect class="focus-scrim" x="0" y="0" width="1180" height="365"></rect>
+
+          <g id="embedding-process">
+          <g class="input-cluster token-block-instance" transform="translate(18 0)"></g>
+
+          <path id="input-to-embedding-arrow" class="input-embedding-arrow wire glow" d="M200 188 L334 188" marker-end="url(#arrowhead)"></path>
+          <path id="input-to-embedding-arrow-compact" class="input-embedding-arrow wire glow" d="M200 188 L290 188" marker-end="url(#arrowhead)"></path>
+
+          <g id="embedding-operation" transform="translate(44 0)">
+            <g>
+            <g id="token-embedding-heading">
+            <text class="focus-title" x="476" y="34" text-anchor="middle">TOKEN EMBEDDING</text>
+            <text id="token-embedding-subtitle" class="focus-subtitle" x="476" y="53" text-anchor="middle">114 tokens x 128 dimensiones</text>
+            </g>
+            <rect id="token-embedding-panel" class="focus-panel" x="304" y="68" width="344" height="239" rx="14"></rect>
+
+            <g id="token-embedding-visual">
+            <text class="axis-label" x="354" y="92" text-anchor="middle">0</text>
+            <text class="axis-label" x="382" y="92" text-anchor="middle">1</text>
+            <text class="axis-label" x="410" y="92" text-anchor="middle">2</text>
+            <text class="axis-label" x="438" y="92" text-anchor="middle">3</text>
+            <text class="axis-label" x="466" y="92" text-anchor="middle">4</text>
+            <text class="axis-label" x="506" y="92" text-anchor="middle">...</text>
+            <text class="axis-label" x="552" y="92" text-anchor="middle">126</text>
+            <text class="axis-label" x="592" y="92" text-anchor="middle">127</text>
+
+            <text id="token-embedding-row-x" class="axis-label" x="327" y="121" text-anchor="end">x</text>
+            <text id="token-embedding-row-y" class="axis-label" x="327" y="149" text-anchor="end">y</text>
+            <text id="token-embedding-row-eq" class="axis-label" x="327" y="177" text-anchor="end">113</text>
+            <text class="axis-label full-token-row" x="327" y="215" text-anchor="end">...</text>
+            <text class="axis-label full-token-row" x="327" y="257" text-anchor="end">112</text>
+            <text class="axis-label full-token-row" x="327" y="285" text-anchor="end">113</text>
+
+            <circle class="tiny-dot" cx="354" cy="116" r="7"></circle>
+            <circle class="tiny-dot" cx="382" cy="116" r="7"></circle>
+            <circle class="tiny-dot" cx="410" cy="116" r="7"></circle>
+            <circle class="tiny-dot" cx="438" cy="116" r="7"></circle>
+            <circle class="tiny-dot" cx="466" cy="116" r="7"></circle>
+            <circle class="tiny-dot" cx="492" cy="116" r="2.5"></circle>
+            <circle class="tiny-dot" cx="506" cy="116" r="2.5"></circle>
+            <circle class="tiny-dot" cx="520" cy="116" r="2.5"></circle>
+            <circle class="tiny-dot" cx="552" cy="116" r="7"></circle>
+            <circle class="tiny-dot" cx="592" cy="116" r="7"></circle>
+
+            <circle class="tiny-dot" cx="354" cy="144" r="7"></circle>
+            <circle class="tiny-dot" cx="382" cy="144" r="7"></circle>
+            <circle class="tiny-dot" cx="410" cy="144" r="7"></circle>
+            <circle class="tiny-dot" cx="438" cy="144" r="7"></circle>
+            <circle class="tiny-dot" cx="466" cy="144" r="7"></circle>
+            <circle class="tiny-dot" cx="492" cy="144" r="2.5"></circle>
+            <circle class="tiny-dot" cx="506" cy="144" r="2.5"></circle>
+            <circle class="tiny-dot" cx="520" cy="144" r="2.5"></circle>
+            <circle class="tiny-dot" cx="552" cy="144" r="7"></circle>
+            <circle class="tiny-dot" cx="592" cy="144" r="7"></circle>
+
+            <circle class="tiny-dot" cx="354" cy="172" r="7"></circle>
+            <circle class="tiny-dot" cx="382" cy="172" r="7"></circle>
+            <circle class="tiny-dot" cx="410" cy="172" r="7"></circle>
+            <circle class="tiny-dot" cx="438" cy="172" r="7"></circle>
+            <circle class="tiny-dot" cx="466" cy="172" r="7"></circle>
+            <circle class="tiny-dot" cx="492" cy="172" r="2.5"></circle>
+            <circle class="tiny-dot" cx="506" cy="172" r="2.5"></circle>
+            <circle class="tiny-dot" cx="520" cy="172" r="2.5"></circle>
+            <circle class="tiny-dot" cx="552" cy="172" r="7"></circle>
+            <circle class="tiny-dot" cx="592" cy="172" r="7"></circle>
+
+            <circle class="tiny-dot" cx="354" cy="199" r="2.5"></circle>
+            <circle class="tiny-dot" cx="354" cy="212" r="2.5"></circle>
+            <circle class="tiny-dot" cx="354" cy="225" r="2.5"></circle>
+            <circle class="tiny-dot" cx="382" cy="199" r="2.5"></circle>
+            <circle class="tiny-dot" cx="382" cy="212" r="2.5"></circle>
+            <circle class="tiny-dot" cx="382" cy="225" r="2.5"></circle>
+            <circle class="tiny-dot" cx="410" cy="199" r="2.5"></circle>
+            <circle class="tiny-dot" cx="410" cy="212" r="2.5"></circle>
+            <circle class="tiny-dot" cx="410" cy="225" r="2.5"></circle>
+            <circle class="tiny-dot" cx="438" cy="199" r="2.5"></circle>
+            <circle class="tiny-dot" cx="438" cy="212" r="2.5"></circle>
+            <circle class="tiny-dot" cx="438" cy="225" r="2.5"></circle>
+            <circle class="tiny-dot" cx="466" cy="199" r="2.5"></circle>
+            <circle class="tiny-dot" cx="466" cy="212" r="2.5"></circle>
+            <circle class="tiny-dot" cx="466" cy="225" r="2.5"></circle>
+            <circle class="tiny-dot" cx="552" cy="199" r="2.5"></circle>
+            <circle class="tiny-dot" cx="552" cy="212" r="2.5"></circle>
+            <circle class="tiny-dot" cx="552" cy="225" r="2.5"></circle>
+            <circle class="tiny-dot" cx="592" cy="199" r="2.5"></circle>
+            <circle class="tiny-dot" cx="592" cy="212" r="2.5"></circle>
+            <circle class="tiny-dot" cx="592" cy="225" r="2.5"></circle>
+
+            <circle class="tiny-dot" cx="354" cy="252" r="7"></circle>
+            <circle class="tiny-dot" cx="382" cy="252" r="7"></circle>
+            <circle class="tiny-dot" cx="410" cy="252" r="7"></circle>
+            <circle class="tiny-dot" cx="438" cy="252" r="7"></circle>
+            <circle class="tiny-dot" cx="466" cy="252" r="7"></circle>
+            <circle class="tiny-dot" cx="492" cy="252" r="2.5"></circle>
+            <circle class="tiny-dot" cx="506" cy="252" r="2.5"></circle>
+            <circle class="tiny-dot" cx="520" cy="252" r="2.5"></circle>
+            <circle class="tiny-dot" cx="552" cy="252" r="7"></circle>
+            <circle class="tiny-dot" cx="592" cy="252" r="7"></circle>
+
+            <circle class="tiny-dot" cx="354" cy="280" r="7"></circle>
+            <circle class="tiny-dot" cx="382" cy="280" r="7"></circle>
+            <circle class="tiny-dot" cx="410" cy="280" r="7"></circle>
+            <circle class="tiny-dot" cx="438" cy="280" r="7"></circle>
+            <circle class="tiny-dot" cx="466" cy="280" r="7"></circle>
+            <circle class="tiny-dot" cx="492" cy="280" r="2.5"></circle>
+            <circle class="tiny-dot" cx="506" cy="280" r="2.5"></circle>
+            <circle class="tiny-dot" cx="520" cy="280" r="2.5"></circle>
+            <circle class="tiny-dot" cx="552" cy="280" r="7"></circle>
+            <circle class="tiny-dot" cx="592" cy="280" r="7"></circle>
+            </g>
+            </g>
+
+            <text x="681" y="205" text-anchor="middle" fill="var(--ink)" font-family="Trebuchet MS, Verdana, sans-serif" font-size="54" font-weight="700">+</text>
+
+            <g>
+            <text class="focus-title" x="886" y="72" text-anchor="middle">POSITION EMBEDDING</text>
+            <text class="focus-subtitle" x="886" y="91" text-anchor="middle">3 posiciones x 128 dimensiones</text>
+            <rect class="focus-panel" x="714" y="106" width="344" height="158" rx="14"></rect>
+
+            <g id="position-embedding-visual" transform="translate(15 53)">
+            <text class="axis-label" x="764" y="92" text-anchor="middle">0</text>
+            <text class="axis-label" x="792" y="92" text-anchor="middle">1</text>
+            <text class="axis-label" x="820" y="92" text-anchor="middle">2</text>
+            <text class="axis-label" x="848" y="92" text-anchor="middle">3</text>
+            <text class="axis-label" x="876" y="92" text-anchor="middle">4</text>
+            <text class="axis-label" x="916" y="92" text-anchor="middle">...</text>
+            <text class="axis-label" x="962" y="92" text-anchor="middle">126</text>
+            <text class="axis-label" x="1002" y="92" text-anchor="middle">127</text>
+
+            <text class="axis-label" x="737" y="121" text-anchor="end">0</text>
+            <text class="axis-label" x="737" y="149" text-anchor="end">1</text>
+            <text class="axis-label" x="737" y="177" text-anchor="end">2</text>
+
+            <circle class="tiny-dot" cx="764" cy="116" r="7"></circle>
+            <circle class="tiny-dot" cx="792" cy="116" r="7"></circle>
+            <circle class="tiny-dot" cx="820" cy="116" r="7"></circle>
+            <circle class="tiny-dot" cx="848" cy="116" r="7"></circle>
+            <circle class="tiny-dot" cx="876" cy="116" r="7"></circle>
+            <circle class="tiny-dot" cx="902" cy="116" r="2.5"></circle>
+            <circle class="tiny-dot" cx="916" cy="116" r="2.5"></circle>
+            <circle class="tiny-dot" cx="930" cy="116" r="2.5"></circle>
+            <circle class="tiny-dot" cx="962" cy="116" r="7"></circle>
+            <circle class="tiny-dot" cx="1002" cy="116" r="7"></circle>
+
+            <circle class="tiny-dot" cx="764" cy="144" r="7"></circle>
+            <circle class="tiny-dot" cx="792" cy="144" r="7"></circle>
+            <circle class="tiny-dot" cx="820" cy="144" r="7"></circle>
+            <circle class="tiny-dot" cx="848" cy="144" r="7"></circle>
+            <circle class="tiny-dot" cx="876" cy="144" r="7"></circle>
+            <circle class="tiny-dot" cx="902" cy="144" r="2.5"></circle>
+            <circle class="tiny-dot" cx="916" cy="144" r="2.5"></circle>
+            <circle class="tiny-dot" cx="930" cy="144" r="2.5"></circle>
+            <circle class="tiny-dot" cx="962" cy="144" r="7"></circle>
+            <circle class="tiny-dot" cx="1002" cy="144" r="7"></circle>
+
+            <circle class="tiny-dot" cx="764" cy="172" r="7"></circle>
+            <circle class="tiny-dot" cx="792" cy="172" r="7"></circle>
+            <circle class="tiny-dot" cx="820" cy="172" r="7"></circle>
+            <circle class="tiny-dot" cx="848" cy="172" r="7"></circle>
+            <circle class="tiny-dot" cx="876" cy="172" r="7"></circle>
+            <circle class="tiny-dot" cx="902" cy="172" r="2.5"></circle>
+            <circle class="tiny-dot" cx="916" cy="172" r="2.5"></circle>
+            <circle class="tiny-dot" cx="930" cy="172" r="2.5"></circle>
+            <circle class="tiny-dot" cx="962" cy="172" r="7"></circle>
+            <circle class="tiny-dot" cx="1002" cy="172" r="7"></circle>
+            </g>
+            </g>
+
+          </g>
+          </g>
+
+          <g id="h0-result-layer">
+            <text class="focus-title" x="886" y="72" text-anchor="middle">
+              h<tspan baseline-shift="sub" font-size="12">0</tspan>
+            </text>
+            <text class="focus-subtitle" x="886" y="91" text-anchor="middle">3 tokens x 128 dimensiones</text>
+            <rect class="focus-panel" x="714" y="106" width="344" height="158" rx="14"></rect>
+
+            <g id="h0-visual" transform="translate(15 53)">
+              <text class="axis-label" x="764" y="92" text-anchor="middle">0</text>
+              <text class="axis-label" x="792" y="92" text-anchor="middle">1</text>
+              <text class="axis-label" x="820" y="92" text-anchor="middle">2</text>
+              <text class="axis-label" x="848" y="92" text-anchor="middle">3</text>
+              <text class="axis-label" x="876" y="92" text-anchor="middle">4</text>
+              <text class="axis-label" x="916" y="92" text-anchor="middle">...</text>
+              <text class="axis-label" x="962" y="92" text-anchor="middle">126</text>
+              <text class="axis-label" x="1002" y="92" text-anchor="middle">127</text>
+
+              <text class="axis-label" x="737" y="121" text-anchor="end">0</text>
+              <text class="axis-label" x="737" y="149" text-anchor="end">1</text>
+              <text class="axis-label" x="737" y="177" text-anchor="end">2</text>
+
+              <g id="h0-cells"></g>
+            </g>
+          </g>
+
+          <g id="embedding-equals" class="equals-button" role="button" aria-label="Sumar embeddings" tabindex="0">
+            <rect x="-21" y="-21" width="42" height="42" rx="12"></rect>
+            <text x="0" y="10" text-anchor="middle">=</text>
+          </g>
+
+          <g id="embedding-next" class="focus-next" transform="translate(880 314)" role="button" aria-label="Abrir nueva vista" tabindex="0">
+            <rect width="130" height="32" rx="16"></rect>
+            <text x="65" y="21" text-anchor="middle">SIGUIENTE</text>
+          </g>
+
+          <g id="embedding-back" class="focus-back" transform="translate(1032 314)">
+            <rect width="95" height="32" rx="16"></rect>
+            <text x="47.5" y="21" text-anchor="middle">VOLVER</text>
+          </g>
+        </g>
+      </svg>
+    </section>
+  </main>
+  <section id="embedding-empty-view" class="embedding-empty-view" aria-hidden="true">
+    <div class="embedding-explorer-shell">
+      <header>
+        <div>
+          <div class="eyebrow">Token embedding · Primera dimensión</div>
+          <h1>Evolución del embedding de <i>x</i></h1>
+        </div>
+        <button id="embedding-empty-back" class="empty-view-back" type="button">VOLVER</button>
+      </header>
+      <div class="explorer-flow">
+        <div class="matrix-panel">
+        <svg id="embedding-table" viewBox="0 0 320 380" role="group" aria-label="Entrada x, y, igual y primera columna de la matriz de embeddings">
+          <g id="explorer-input" class="token-block-instance" transform="translate(-30 0)"></g>
+          <g text-anchor="middle">
+            <text id="column-heading" class="title" x="242" y="33">E₁</text>
+            <rect class="box" x="194" y="48" width="96" height="285" rx="10"/>
+            <text class="caption" x="242" y="352">114×1</text>
+          </g>
+          <g id="embedding-rows"></g>
+          <rect id="toggle-column" role="button" tabindex="0" x="194" y="48" width="96" height="285" rx="10" fill="transparent">
+            <title>Alternar entre números y círculos</title>
+          </rect>
+        </svg>
+        <button type="button" id="compare-styles" aria-haspopup="dialog">Ver 5 estilos</button>
+        </div>
+        <article class="curve">
+          <div class="curve-heading">
+            <div role="group" aria-label="Lectura a través de los tokens">
+              <button type="button" aria-pressed="true" id="real">Real</button>
+              <button type="button" aria-pressed="false" id="mean" title="Media circular de x y sus dos vecinos a cada lado">Media móvil · 5</button>
+            </div>
+            <output id="embedding-curve-readout"></output>
+          </div>
+          <svg id="embedding-curve" viewBox="0 0 700 308" role="img" aria-label="Primera dimensión del embedding según x">
+            <g id="curve-axes"></g>
+            <path id="real-path"></path>
+            <path id="mean-path" visibility="hidden"></path>
+            <line id="embedding-curve-guide" y1="16" y2="268"></line>
+            <circle id="embedding-curve-marker" r="5"></circle>
+          </svg>
+          <div class="x-control">
+            <label for="embedding-x-number"><i>x</i> =</label>
+            <input id="embedding-x-number" type="number" min="0" max="112" value="0">
+            <input id="embedding-x-range" aria-label="Token x" type="range" min="0" max="112" value="0">
+            <label for="embedding-y-number"><i>y</i> =</label>
+            <input id="embedding-y-number" type="number" min="0" max="112" value="112" title="Y cambia la entrada. La curva depende solo de X.">
+          </div>
+        </article>
+      </div>
+      <dialog id="style-dialog" aria-labelledby="style-title">
+        <header>
+          <h2 id="style-title">Vista de la columna</h2>
+          <form method="dialog"><button class="empty-view-back">CERRAR</button></form>
+        </header>
+        <div id="style-options"></div>
+        <p>Más luz indica mayor magnitud. El signo − marca valores negativos.</p>
+      </dialog>
+    </div>
+  </section>
+  <section id="logit-view" class="logit-view" aria-hidden="true">
+    <button id="logit-back" class="logit-back" type="button">VOLVER</button>
+    <iframe
+      id="logit-frame"
+      title="Visualizador del logit 112"
+      data-src="../grokking-visualizer/visualizador_logit112_superior.html"
+    ></iframe>
+  </section>
+  <script src="embedding-data.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>

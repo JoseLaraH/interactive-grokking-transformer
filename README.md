@@ -4,6 +4,12 @@ An interactive web visualization of a one-layer Transformer trained on modular a
 
 The project presents the model's complete inference pipeline, from token selection and embeddings to multi-head attention, the multilayer perceptron, output logits, and an interactive 3D logit surface.
 
+## Trained embedding explorer
+
+Open [embedding/index.html](embedding/index.html#embedding) in a browser. The Spanish-language explorer shows the first learned embedding coordinate from seed 0 at epoch 15,000. Switch between raw weights and a circular five-token moving average. The average excludes the special equals token. Click the column to toggle numbers and circles, or compare all five styles.
+
+The exported weights are included. Regenerating them with `python embedding/export_embedding.py` requires PyTorch, NumPy and the original local training checkpoint in the sibling `nuevo-proyecto` directory.
+
 ## Inspiration
 
 This project was inspired by [Welch Labs' video about grokking and modular addition](https://youtu.be/D8GOeCFFby4).

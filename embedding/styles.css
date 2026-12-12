@@ -1,0 +1,787 @@
+:root {
+      --bg: #030402;
+      --panel: #0b0b07;
+      --ink: #d4c393;
+      --ink-soft: #9f9272;
+      --ink-dim: #6f664f;
+      --accent: #f0b718;
+      --accent-soft: rgba(240, 183, 24, 0.34);
+      --shadow: rgba(212, 195, 147, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 84% 6%, rgba(34, 128, 128, 0.28), transparent 14rem),
+        radial-gradient(circle at 76% 4%, rgba(15, 94, 146, 0.25), transparent 10rem),
+        linear-gradient(180deg, #000 0%, var(--bg) 62%, #010101 100%);
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      overflow-x: hidden;
+    }
+
+    .stage {
+      width: min(1180px, 96vw);
+      padding: 28px 18px 34px;
+      position: relative;
+      transition: opacity 460ms ease, transform 520ms ease, filter 460ms ease;
+    }
+
+    body.logit-open .stage {
+      opacity: 0;
+      transform: translateX(-42px) scale(0.97);
+      filter: blur(5px);
+      pointer-events: none;
+    }
+
+    .logit-view {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 20;
+      background: #050505;
+      opacity: 0;
+      transform: translateX(42px);
+      pointer-events: none;
+      transition: opacity 460ms ease, transform 520ms ease;
+    }
+
+    body.logit-open .logit-view {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+
+    .logit-view iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      border: 0;
+      background: #050505;
+    }
+
+    .logit-back {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      z-index: 2;
+      padding: 9px 18px;
+      border: 1px solid rgba(212, 195, 147, 0.72);
+      border-radius: 999px;
+      color: var(--ink);
+      background: rgba(5, 5, 5, 0.82);
+      font: 700 12px "Trebuchet MS", Verdana, sans-serif;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .logit-back:hover,
+    .logit-back:focus-visible {
+      background: rgba(212, 195, 147, 0.15);
+      outline: none;
+    }
+
+    .diagram {
+      position: relative;
+      height: 365px;
+      border-radius: 22px;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px) 0 0 / 38px 38px,
+        radial-gradient(circle at 48% 50%, rgba(212,195,147,0.08), transparent 24rem),
+        rgba(0, 0, 0, 0.68);
+      box-shadow: 0 22px 70px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(212, 195, 147, 0.08);
+      overflow: hidden;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .title {
+      font-size: 22px;
+      font-style: italic;
+      letter-spacing: 0.12em;
+      fill: var(--ink);
+    }
+
+    .label {
+      font-family: "Trebuchet MS", Verdana, sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      fill: var(--ink);
+    }
+
+    .label-small {
+      font-family: "Trebuchet MS", Verdana, sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      fill: var(--ink);
+    }
+
+    .number {
+      font-size: 17px;
+      fill: var(--ink);
+    }
+
+    .muted {
+      fill: var(--ink-soft);
+    }
+
+    .box {
+      fill: rgba(11, 11, 7, 0.74);
+      stroke: var(--ink-soft);
+      stroke-width: 3;
+      filter: drop-shadow(0 0 9px var(--shadow));
+    }
+
+    .thin-box {
+      fill: rgba(9, 9, 6, 0.82);
+      stroke: var(--ink-dim);
+      stroke-width: 2;
+    }
+
+    .wire {
+      fill: none;
+      stroke: var(--ink-soft);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.85;
+    }
+
+    .wire-dim {
+      fill: none;
+      stroke: var(--ink-dim);
+      stroke-width: 1.5;
+      opacity: 0.72;
+    }
+
+    .dash {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 3;
+      stroke-dasharray: 4 5;
+      stroke-linecap: round;
+    }
+
+    .arrow {
+      fill: var(--ink-soft);
+    }
+
+    .node {
+      fill: #292719;
+      stroke: var(--ink);
+      stroke-width: 2.6;
+    }
+
+    .node-filled {
+      fill: var(--ink);
+      stroke: var(--ink);
+      stroke-width: 1.8;
+    }
+
+    .node-accent {
+      fill: #090905;
+      stroke: var(--accent);
+      stroke-width: 3;
+    }
+
+    .grid-dot {
+      fill: #2a2719;
+      stroke: var(--ink);
+      stroke-width: 2.1;
+      transition: fill 180ms ease, filter 180ms ease;
+    }
+
+    .grid-dot.selected {
+      fill: var(--ink);
+      filter: drop-shadow(0 0 5px rgba(212, 195, 147, 0.55));
+    }
+
+    .token-block-instance .grid-dot {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .tiny-dot {
+      fill: #211f14;
+      stroke: var(--ink-soft);
+      stroke-width: 1.6;
+      transition: fill 220ms ease, filter 220ms ease;
+    }
+
+    .embedding-level-1 {
+      fill: rgba(212, 195, 147, 0.22);
+    }
+
+    .embedding-level-2 {
+      fill: rgba(212, 195, 147, 0.4);
+      filter: drop-shadow(0 0 2px rgba(212, 195, 147, 0.16));
+    }
+
+    .embedding-level-3 {
+      fill: rgba(212, 195, 147, 0.58);
+      filter: drop-shadow(0 0 3px rgba(212, 195, 147, 0.25));
+    }
+
+    .embedding-level-4 {
+      fill: rgba(212, 195, 147, 0.78);
+      filter: drop-shadow(0 0 4px rgba(212, 195, 147, 0.34));
+    }
+
+    .embedding-level-5 {
+      fill: var(--ink);
+      filter: drop-shadow(0 0 5px rgba(212, 195, 147, 0.48));
+    }
+
+    #token-embedding-panel {
+      transition: y 650ms ease, height 650ms ease;
+    }
+
+    #token-embedding-visual {
+      transform: translate(15px, 0);
+      transition: transform 650ms ease;
+    }
+
+    #token-embedding-heading {
+      transition: transform 650ms ease;
+    }
+
+    #token-embedding-visual .full-token-row {
+      opacity: 1;
+      transition: opacity 300ms ease;
+    }
+
+    .diagram.token-embedding-panel-compact #token-embedding-panel {
+      y: 106px;
+      height: 158px;
+    }
+
+    .diagram.token-embedding-panel-compact #token-embedding-visual {
+      transform: translate(15px, 53px);
+    }
+
+    .diagram.token-embedding-panel-compact #token-embedding-heading {
+      transform: translateY(38px);
+    }
+
+    .diagram.token-embedding-content-compact
+      #token-embedding-visual
+      .full-token-row {
+      opacity: 0;
+    }
+
+    #embedding-process,
+    #h0-result-layer {
+      transition: opacity 520ms ease, transform 620ms ease;
+    }
+
+    #embedding-process {
+      transform-origin: 0 0;
+      transform-box: view-box;
+    }
+
+    #embedding-operation {
+      transition: transform 620ms ease;
+    }
+
+    .input-embedding-arrow {
+      transition: opacity 220ms ease;
+    }
+
+    #input-to-embedding-arrow-compact {
+      opacity: 0;
+    }
+
+    #h0-result-layer {
+      opacity: 0;
+      pointer-events: none;
+      transform-origin: 0 0;
+      transform-box: view-box;
+      transform: translate(380px, 48px) scale(0.78);
+    }
+
+    .diagram.h0-result #embedding-process {
+      transform: translate(-35px, 48px) scale(0.78);
+    }
+
+    .diagram.h0-result #embedding-operation {
+      transform: translateX(2px);
+    }
+
+    .diagram.h0-result #input-to-embedding-arrow {
+      opacity: 0;
+    }
+
+    .diagram.h0-result #input-to-embedding-arrow-compact {
+      opacity: 1;
+    }
+
+    .diagram.h0-result #h0-result-layer {
+      opacity: 1;
+      pointer-events: all;
+      transform: translate(330px, 48px) scale(0.78);
+    }
+
+    .equals-button {
+      cursor: default;
+      opacity: 0.3;
+      pointer-events: none;
+      transform: translate(1140px, 185px);
+      transition: opacity 220ms ease, filter 220ms ease, transform 620ms ease;
+    }
+
+    .equals-button rect {
+      fill: rgba(212, 195, 147, 0.08);
+      stroke: var(--ink-dim);
+      stroke-width: 2;
+    }
+
+    .equals-button text {
+      font-family: "Trebuchet MS", Verdana, sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      fill: var(--ink);
+    }
+
+    .equals-button.enabled {
+      cursor: pointer;
+      opacity: 1;
+      pointer-events: all;
+      filter: drop-shadow(0 0 8px rgba(212, 195, 147, 0.28));
+    }
+
+    .equals-button.enabled rect {
+      stroke: var(--ink-soft);
+    }
+
+    .diagram.h0-result .equals-button {
+      transform: translate(840px, 192px);
+    }
+
+    .matrix-cell {
+      fill: rgba(212, 195, 147, 0.42);
+      stroke: rgba(212, 195, 147, 0.5);
+      stroke-width: 1;
+    }
+
+    .matrix-cell.hot {
+      fill: rgba(212, 195, 147, 0.9);
+    }
+
+    .attention-head-frame {
+      fill: rgba(11, 11, 7, 0.38);
+      stroke: var(--ink-dim);
+      stroke-width: 3;
+    }
+
+    .attention-head-node {
+      fill: #3e382b;
+      stroke: var(--ink);
+      stroke-width: 4;
+    }
+
+    .attention-head-tiny {
+      fill: var(--ink-dim);
+      stroke: var(--ink);
+      stroke-width: 3;
+    }
+
+    .attention-head-wire {
+      fill: none;
+      stroke: var(--ink-soft);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.95;
+    }
+
+    .attention-head-grid {
+      fill: rgba(11, 11, 7, 0.58);
+      stroke: var(--ink-soft);
+      stroke-width: 4;
+    }
+
+    .attention-head-fill {
+      fill: var(--ink);
+      opacity: 0.96;
+    }
+
+    .attention-head-fill.lower {
+      opacity: 0.72;
+    }
+
+    .mlp-connection {
+      stroke: var(--ink-soft);
+      stroke-width: 1;
+      opacity: 0.52;
+    }
+
+    .mlp-node {
+      fill: #3e382b;
+      stroke: var(--ink);
+      stroke-width: 2.4;
+    }
+
+    .mlp-node.active {
+      fill: var(--ink);
+      filter: drop-shadow(0 0 4px rgba(212, 195, 147, 0.35));
+    }
+
+    .mlp-ellipsis {
+      fill: var(--ink-soft);
+    }
+
+    .caption {
+      font-family: "Trebuchet MS", Verdana, sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      fill: var(--ink-soft);
+    }
+
+    .glow {
+      filter: drop-shadow(0 0 6px rgba(240, 183, 24, 0.55));
+    }
+
+    .pipeline-trigger {
+      cursor: pointer;
+      fill: rgba(240, 183, 24, 0);
+      pointer-events: all;
+      stroke: transparent;
+      stroke-width: 3;
+      transition: fill 220ms ease, stroke 220ms ease;
+    }
+
+    .pipeline-trigger:hover,
+    .pipeline-trigger:focus-visible {
+      fill: rgba(240, 183, 24, 0.08);
+      stroke: rgba(240, 183, 24, 0.55);
+      outline: none;
+    }
+
+    .pipeline-trigger.clicked {
+      fill: rgba(240, 183, 24, 0.07);
+      stroke: rgba(240, 183, 24, 0.82);
+      filter: drop-shadow(0 0 6px rgba(240, 183, 24, 0.28));
+    }
+
+    #embedding-focus-layer {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 560ms ease;
+    }
+
+    .diagram svg > *:not(defs):not(#embedding-focus-layer) {
+      transition: opacity 560ms ease;
+    }
+
+    .diagram.embedding-focus #embedding-focus-layer {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .diagram.embedding-focus svg > *:not(defs):not(#embedding-focus-layer) {
+      opacity: 0;
+    }
+
+    .diagram.embedding-final svg > *:not(defs):not(#embedding-focus-layer) {
+      display: none;
+    }
+
+    .diagram.embedding-focus .input-cluster {
+      filter: drop-shadow(0 0 14px rgba(212, 195, 147, 0.22));
+    }
+
+    .focus-scrim {
+      fill: rgba(0, 0, 0, 0.92);
+    }
+
+    .focus-panel {
+      fill: rgba(10, 10, 6, 0.96);
+      stroke: var(--ink-soft);
+      stroke-width: 2.5;
+      filter: drop-shadow(0 0 16px rgba(212, 195, 147, 0.13));
+    }
+
+    .focus-title {
+      font-family: "Trebuchet MS", Verdana, sans-serif;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      fill: var(--ink);
+    }
+
+    .focus-subtitle,
+    .axis-label {
+      font-family: "Trebuchet MS", Verdana, sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      fill: var(--ink-soft);
+    }
+
+    .focus-back,
+    .focus-next {
+      cursor: pointer;
+    }
+
+    .focus-back rect,
+    .focus-next rect {
+      fill: rgba(240, 183, 24, 0.1);
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    .focus-back text,
+    .focus-next text {
+      font-family: "Trebuchet MS", Verdana, sans-serif;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      fill: var(--accent);
+    }
+
+    .embedding-empty-view {
+      position: fixed;
+      inset: 0;
+      z-index: 19;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background: radial-gradient(ellipse at 50% 50%, #0b0b06, #030402 68%);
+      visibility: hidden;
+      opacity: 0;
+      transform: translateX(42px);
+      pointer-events: none;
+      overflow: auto;
+      transition: opacity 460ms, transform 520ms, visibility 520ms;
+    }
+
+    body.embedding-empty-open {
+      overflow: hidden;
+    }
+
+    body.embedding-empty-open .stage {
+      opacity: 0;
+      transform: translateX(-34px) scale(0.975);
+      filter: blur(5px);
+      pointer-events: none;
+    }
+
+    body.embedding-empty-open .embedding-empty-view {
+      visibility: visible;
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+
+    .empty-view-back {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      padding: 9px 18px;
+      border: 2px solid var(--accent);
+      border-radius: 16px;
+      color: var(--accent);
+      background: rgba(240, 183, 24, 0.08);
+      font: 900 12px "Trebuchet MS", Verdana, sans-serif;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+    }
+
+    .empty-view-back:hover,
+    .empty-view-back:focus-visible {
+      background: rgba(240, 183, 24, 0.16);
+      outline: none;
+    }
+
+    @media (max-width: 800px) {
+      .stage {
+        width: 100vw;
+        padding: 10px 6px;
+      }
+
+      .diagram {
+        height: 300px;
+        border-radius: 14px;
+      }
+    }
+
+    .embedding-explorer-shell { width: min(1180px, 94vw); margin: auto; }
+    .embedding-explorer-shell header, .curve-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .embedding-explorer-shell header {
+      border-bottom: 1px solid #6f664f80;
+      padding-bottom: 22px;
+      margin-bottom: clamp(24px, 6vh, 72px);
+    }
+    .embedding-explorer-shell .empty-view-back { position: static; border-width: 1px; }
+    .eyebrow, .curve button {
+      font: 700 clamp(11px, 1vw, 14px) "Trebuchet MS", Verdana, sans-serif;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .eyebrow { color: var(--ink-soft); }
+    .embedding-explorer-shell h1 { font: 400 clamp(26px, 3vw, 42px) Georgia, serif; margin: 8px 0 0; }
+    .curve output { color: var(--accent); }
+    .explorer-flow {
+      display: grid;
+      grid-template-columns: 30% minmax(0, 1fr);
+      gap: 5%;
+      align-items: center;
+    }
+    #embedding-table, #embedding-curve { height: auto; }
+    #explorer-input .grid-dot { outline: none; -webkit-tap-highlight-color: transparent; }
+    #explorer-input .grid-dot:not([data-axis]) { cursor: default; }
+    #explorer-input [data-axis]:is(:hover,:focus-visible) {
+      stroke: var(--ink);
+      filter: drop-shadow(0 0 5px var(--ink));
+    }
+    #explorer-input [data-axis]:focus-visible { stroke-width: 3.5; }
+    .weight .negative { stroke: var(--ink); stroke-width: 1.5; }
+    .weight .unavailable { fill: none; stroke: var(--ink-dim); }
+    .curve button {
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: none;
+      color: var(--ink-soft);
+      cursor: pointer;
+      padding: 10px 3px;
+      margin-right: 12px;
+    }
+    .curve button[aria-pressed=true] { color: var(--accent); border-color: currentColor; }
+    .curve button:hover { color: var(--ink); }
+    .curve output { font-size: clamp(16px, 1.6vw, 23px); font-variant-numeric: tabular-nums; }
+    #embedding-curve { margin: 20px 0 12px; cursor: crosshair; touch-action: none; }
+    #curve-axes { fill: var(--ink-soft); font-size: 16px; }
+    #curve-axes line { stroke: var(--ink-dim); stroke-opacity: .32; }
+    #curve-axes .zero { stroke: var(--ink); stroke-opacity: .75; }
+    #embedding-curve path { fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linejoin: round; }
+    #embedding-curve-guide { stroke: var(--ink); stroke-dasharray: 4 4; }
+    #embedding-curve-marker { fill: var(--bg); stroke: var(--accent); stroke-width: 2.5; }
+    .x-control { display: flex; gap: 10px; align-items: center; font-size: 22px; }
+    #embedding-x-range { flex: 1; min-width: 0; height: 30px; accent-color: var(--accent); cursor: pointer;
+      appearance: none;
+      background: linear-gradient(var(--ink-dim), var(--ink-dim)) center / 100% 2px no-repeat;
+    }
+    #embedding-x-range::-webkit-slider-thumb {
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      background: var(--bg);
+    }
+    #embedding-x-range:active::-webkit-slider-thumb { background: var(--accent); }
+    .x-control input[type=number] {
+      font: inherit;
+      width: 74px;
+      text-align: center;
+      color: var(--accent);
+      background: var(--panel);
+      border: 1px solid var(--ink-dim);
+      border-radius: 6px;
+      color-scheme: dark;
+    }
+    @media (max-width: 850px) {
+      .embedding-empty-view { padding: 20px 0; }
+      .explorer-flow { grid-template-columns: 1fr; gap: 20px; }
+      #embedding-table { width: min(60vw, 230px); margin: auto; }
+      .curve-heading { flex-wrap: wrap; }
+      .curve button { margin-right: 5px; letter-spacing: .04em; }
+      #curve-axes { font-size: 20px; }
+      #embedding-curve path { stroke-width: 2.3; }
+      .embedding-explorer-shell .empty-view-back { padding: 8px; font-size: 10px; }
+    }
+
+    .embedding-explorer-shell h1 i, .x-control i {
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-style: italic;
+      color: var(--ink);
+      fill: var(--ink);
+      letter-spacing: normal;
+    }
+    .matrix-panel { position: relative; text-align: center; }
+    #compare-styles {
+      font: 700 11px "Trebuchet MS", Verdana, sans-serif;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--ink-dim);
+      padding: 6px 2px;
+      cursor: pointer;
+    }
+    #compare-styles:hover { color: var(--ink); }
+    #toggle-column {
+      cursor: pointer;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #toggle-column:focus-visible { stroke: var(--ink); stroke-width: 3; }
+    .weight { color: var(--ink); fill: currentColor; }
+    .weight.current { color: var(--accent); }
+    .weight text { font-variant-numeric: tabular-nums; }
+    #style-dialog {
+      width: min(960px, 96vw);
+      max-width: 96vw;
+      padding: clamp(16px, 3vw, 38px);
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--ink-dim);
+      border-radius: 14px;
+    }
+    #style-dialog::backdrop { background: #000d; }
+    #style-dialog header { margin-bottom: 22px; padding-bottom: 16px; }
+    #style-dialog h2 { font-size: clamp(20px, 2vw, 28px); font-weight: 400; margin: 0; }
+    #style-dialog p { color: var(--ink-soft); text-align: center; margin: 22px 0 0; }
+    #style-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    #style-options button {
+      background: none;
+      font: 16px Georgia, serif;
+      color: var(--ink);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 12px 4px;
+      cursor: pointer;
+    }
+    #style-options svg { width: min(100%, 136px); height: auto; margin: 0 auto 10px; }
+    #style-options button:is(:hover,:focus-visible) { background: var(--panel); border-color: var(--ink-dim); }
+    #style-options [aria-pressed=true] { color: var(--accent); border-color: var(--accent); }
+    @media (max-width: 850px) {
+      #embedding-table { width: min(78vw, 278px); }
+      .x-control { gap: 6px; font-size: 19px; }
+      .x-control input[type=number] { width: 60px; }
+      #style-options { grid-template-columns: repeat(auto-fit, minmax(112px,1fr)); }
+      #style-options svg { width: 96px; }
+      #style-options button { font-size: 14px; }
+      .embedding-empty-view { align-items: start; }
+    }
+    @media (max-width: 850px) {
+      .embedding-explorer-shell header { margin-bottom: 12px; padding-bottom: 12px; }
+      .explorer-flow { gap: 10px; }
+      #embedding-curve { margin: 12px 0 6px; }
+    }
