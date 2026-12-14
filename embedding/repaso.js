@@ -9,12 +9,24 @@ const fmt = (v, prec = 3) => v.toFixed(prec).replace(".", ",").replace("-", "−
 const percent = n => fmt(n * 100, 2) + " %";
 const int = n => n.toString().replace(/(\d)(?=\d{3}$)/, "$1 ");
 const params = new URLSearchParams(location.search);
+const inPipeline = window.parent !== window && params.get("pipeline") === "1";
+if (inPipeline) {
+  const closeOutput = () => {
+    pause();
+    window.parent.postMessage("close-output", "*");
+  };
+  $("back").textContent = "← Volver al modelo";
+  $("back").onclick = event => { event.preventDefault(); closeOutput(); };
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeOutput();
+  });
+}
 const sky = "var(--sky)", rose = "var(--rose)", gold = "var(--gold)", ink = "var(--ink)";
 const tones = [sky, gold, ink, "#8bbfe2"];
 const {snapshots, metrics} = trainingData;
 const state = {
   x: bounded(params.get("x") ?? 112), y: bounded(params.get("y") ?? 3),
-  axis: params.get("axis") === "y" ? "y" : "x", target: 65, classes: false,
+  axis: params.get("axis") === "y" ? "y" : "x", target: params.get("target") === "112" ? 112 : 65, classes: false,
   view: ["full","3d"].includes(params.get("view")) ? params.get("view") : "2d",
   page: "", k: 1, time: 0, playing: null, selected: new Set()
 };
@@ -523,6 +535,7 @@ function setPair(x, y) {
     btn.setAttribute("aria-pressed", state.axis === btn.dataset.axis);
   });
   const next = Object.keys(pages)[Object.keys(pages).indexOf(state.page) + 1];
+  if (inPipeline) $("next").target = next ? "_self" : "_top";
   $("next").href = next ? "#" + next : $("back").href;
   $("next").textContent = (next || "Embedding") + " →";
   views[state.page]();
@@ -560,6 +573,7 @@ function openPage() {
   document.title = page.title + " · Grokking";
   $("kicker").textContent = page.label;
   $("method").textContent = page.note;
+  $("classic").hidden = state.page !== "salida";
   $("explanation").open = false;
   $("example").hidden = state.page === "entrenamiento";
   document.querySelectorAll(".axis-btn").forEach(btn => btn.disabled = state.page === "reloj");

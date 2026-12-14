@@ -108,7 +108,7 @@ The interactive visualization is available online:
 - Select values for `x` and `y` from the input matrix.
 - Click the embedding block to inspect token and positional embeddings.
 - Use the `=` button to construct `h0`.
-- Click the final `114 x 1` vector to open the logit visualizer.
+- Click the final `114 x 1` vector to open **Corte 3D** for class 112 with the selected operands. Switch to **3D** or **2D**, explore the review chapters or return with Escape. The original viewer is available under **Cómo se calculó** in **Salida**.
 - Drag with the left mouse button to pan.
 - Drag the yellow marker to change the selected input.
 - Drag with the right mouse button to rotate the 3D camera.

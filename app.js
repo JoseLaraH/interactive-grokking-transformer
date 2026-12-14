@@ -51,7 +51,6 @@ const svgNamespace = "http://www.w3.org/2000/svg";
     const outputTrigger = document.querySelector("#output-trigger");
     const logitView = document.querySelector("#logit-view");
     const logitFrame = document.querySelector("#logit-frame");
-    const logitBack = document.querySelector("#logit-back");
     const back = document.querySelector("#embedding-back");
     const embeddingNext = document.querySelector("#embedding-next");
     const embeddingEmptyView = document.querySelector("#embedding-empty-view");
@@ -206,7 +205,7 @@ const svgNamespace = "http://www.w3.org/2000/svg";
       ["512 neuronas ocultas", "512 hidden neurons"],
       ["GELU selecciona las señales", "GELU selects the signals"],
       ["Residual conserva el contexto", "Residual preserves the context"],
-      ["Visualizador del logit 112", "Logit 112 visualizer"],
+      ["Vector de salida y repaso interactivo", "Output vector and interactive review"],
       ["Sumar embeddings", "Add embeddings"],
       ["Abrir nueva vista", "Open new view"],
       ["EMBED", "EMBED"],
@@ -347,7 +346,7 @@ const svgNamespace = "http://www.w3.org/2000/svg";
       setLanguageAttribute(
         "#logit-frame",
         "title",
-        lang === "es" ? "Visualizador del logit 112" : "Logit 112 visualizer"
+        lang === "es" ? "Vector de salida y repaso interactivo" : "Output vector and interactive review"
       );
       setLanguageAttribute(
         "#embedding-empty-view .embedding-token-svg",
@@ -1066,15 +1065,12 @@ const svgNamespace = "http://www.w3.org/2000/svg";
     });
 
     function openLogitView() {
-      if (!logitFrame.getAttribute("src")) {
-        logitFrame.src = logitFrame.dataset.src;
-      }
+      const x = tokenValueByRow.get(selectedTokenRows.get("92")) ?? 112;
+      const y = tokenValueByRow.get(selectedTokenRows.get("119.5")) ?? 3;
+      logitFrame.src = logitFrame.dataset.src + `?pipeline=1&view=3d&target=112&x=${x}&y=${y}#salida`;
       document.body.classList.add("logit-open");
       logitView.setAttribute("aria-hidden", "false");
-      window.setTimeout(() => {
-        logitFrame.contentWindow?.dispatchEvent(new Event("resize"));
-        logitBack.focus();
-      }, 520);
+      logitFrame.focus();
     }
 
     function closeLogitView() {
@@ -1100,7 +1096,9 @@ const svgNamespace = "http://www.w3.org/2000/svg";
     }
 
     outputTrigger.addEventListener("click", openLogitView);
-    logitBack.addEventListener("click", closeLogitView);
+    window.addEventListener("message", event => {
+      if (event.source === logitFrame.contentWindow && event.data === "close-output") closeLogitView();
+    });
     attentionTrigger.addEventListener("click", openAttentionDetail);
     attentionBack.addEventListener("click", closeAttentionDetail);
     mlpTrigger.addEventListener("click", openMlpDetail);
