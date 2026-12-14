@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Grokking · Suma modular</title>
+  <link rel="stylesheet" href="repaso.css">
+</head>
+<body>
+<main>
+  <nav aria-label="Repaso de suma modular">
+    <a id="back" href="index.html#embedding">← Embedding</a>
+    <div id="chapters">
+      <a href="#ondas">Ondas</a>
+      <a href="#reloj">Reloj</a>
+      <a href="#fourier">Fourier</a>
+      <a href="#salida">Salida</a>
+      <a href="#entrenamiento">Entrenamiento</a>
+    </div>
+    <a id="video" target="_blank" rel="noopener noreferrer">Welch Labs ↗</a>
+  </nav>
+
+  <header>
+    <div>
+      <p class="label" id="kicker"></p>
+      <h1 id="heading"></h1>
+    </div>
+    <div id="example">
+      <div class="axis-field"><button class="axis-btn" data-axis="x" aria-label="Recorrer x">x</button><input aria-label="Valor de x" id="x" type="number" min="0" max="112" value="112"></div>
+      <span>+</span>
+      <div class="axis-field"><button class="axis-btn" data-axis="y" aria-label="Recorrer y">y</button><input aria-label="Valor de y" id="y" type="number" min="0" max="112" value="3"></div>
+      <span>≡</span>
+      <output id="sum" for="x y">2</output>
+      <small>mod 113</small>
+    </div>
+  </header>
+
+  <section id="ondas" hidden>
+    <div class="two waves">
+      <div>
+        <div class="top"><span class="label">Frecuencias de E₁</span><button id="all">Todas</button></div>
+        <div id="components"></div>
+      </div>
+      <figure>
+        <div class="top">
+          <span class="key real">Peso real</span>
+          <span class="key gold">Reconstrucción</span>
+          <output id="variance"></output>
+        </div>
+        <svg class="plot drag" id="wavePlot" viewBox="0 0 670 280" role="img" aria-label="Pesos reales y reconstrucción de Fourier"></svg>
+        <div class="readouts"><span id="e-value"></span><span class="gold" id="approx"></span></div>
+        <label class="slider"><i>x</i><input type="range" id="token" min="0" max="112" aria-label="Seleccionar token x"><output id="tokenVal"></output></label>
+      </figure>
+    </div>
+    <p class="hint">Activa y desactiva las ondas. El porcentaje mide cuánta variación del peso real explican juntas.</p>
+    <details id="pair">
+      <summary>¿Qué cambia después de la atención?</summary>
+      <p>La tabla de embeddings es fija. En la posición «=», la salida del MLP ya depende de ambos tokens.</p>
+      <div class="paired">
+        <figure>
+          <div class="label">Salida del MLP · Coordenadas 72 y 95</div>
+          <svg class="drag" id="signals" viewBox="0 0 520 230" role="img" aria-label="Dos coordenadas de la salida del MLP al recorrer y"></svg>
+          <label class="slider"><i>y</i><input type="range" id="varyY" min="0" max="112" aria-label="Recorrer y con x fijo"><output id="varyYVal"></output></label>
+        </figure>
+        <figure>
+          <svg id="scatter" viewBox="-135 -135 270 270" role="img" aria-label="Pares de valores de las coordenadas 72 y 95"></svg>
+          <figcaption>Un punto por token</figcaption>
+        </figure>
+      </div>
+      <a href="https://www.youtube.com/watch?v=D8GOeCFFby4&amp;t=753s" target="_blank" rel="noopener noreferrer">Welch Labs · 12:33 ↗</a>
+    </details>
+  </section>
+
+  <section id="reloj" hidden>
+    <div class="clock-settings">
+      <span class="label">Vueltas por cada 113 pasos</span>
+      <div id="turns" class="choices"></div>
+    </div>
+    <div class="clocks">
+      <figure class="sky">
+        <svg id="dialX" class="drag" viewBox="-135 -135 270 270" role="img" aria-label="Ángulo de x"></svg>
+        <label class="slider"><i>x</i><input type="range" id="clockX" min="0" max="112" aria-label="Girar x"><output id="clockXVal"></output></label>
+      </figure>
+      <span>+</span>
+      <figure class="rose">
+        <svg id="dialY" class="drag" viewBox="-135 -135 270 270" role="img" aria-label="Ángulo de y"></svg>
+        <label class="slider"><i>y</i><input type="range" id="clockY" min="0" max="112" aria-label="Girar y"><output id="clockYVal"></output></label>
+      </figure>
+      <span>=</span>
+      <figure class="gold">
+        <svg id="dialResult" viewBox="-135 -135 270 270" role="img" aria-label="Ángulo de la suma"></svg>
+        <output id="turnResult"></output>
+      </figure>
+    </div>
+    <div class="identity">
+      <span>cos <i class="sky">α</i> cos <i class="rose">β</i></span> −
+      <span>sin <i class="sky">α</i> sin <i class="rose">β</i></span> =
+      <span class="gold">cos (α + β)</span>
+      <output id="cosResult"></output>
+    </div>
+    <p class="hint">Gira las agujas de <i>x</i> e <i>y</i>. El coseno es la posición horizontal de la punta.</p>
+    <details id="products">
+      <summary>¿Cómo aparecen las diagonales?</summary>
+      <div class="products">
+        <figure><div><canvas width="113" height="113"></canvas><svg class="drag" id="cosMap" viewBox="0 0 113 113"></svg></div>
+          <figcaption>cos α cos β</figcaption><output></output></figure>
+        <span>−</span>
+        <figure><div><canvas width="113" height="113"></canvas><svg class="drag" id="sinMap" viewBox="0 0 113 113"></svg></div>
+          <figcaption>sin α sin β</figcaption><output></output></figure>
+        <span>=</span>
+        <figure><div><canvas width="113" height="113"></canvas><svg class="drag" id="sumMap" viewBox="0 0 113 113"></svg></div>
+          <figcaption>cos (α + β)</figcaption><output></output></figure>
+      </div>
+      <p class="hint">Cada píxel es un par (x, y). Al restar, el color solo depende de la suma. Arrastra el punto.</p>
+      <a href="https://www.youtube.com/watch?v=D8GOeCFFby4&amp;t=1399s" target="_blank" rel="noopener noreferrer">Welch Labs · 23:19 ↗</a>
+    </details>
+  </section>
+
+  <section id="fourier" hidden>
+    <div class="two fourier-layout">
+      <figure>
+        <div class="top"><span class="label">Activación real</span><output id="actualZ"></output></div>
+        <canvas id="stack" width="960" height="1000" aria-label="Superficies de la neurona 288 y de sus tres componentes de Fourier"></canvas>
+      </figure>
+      <div>
+        <div class="top"><span class="label">Componentes · ω = 10π/113</span><button id="resetTerms">Todas</button></div>
+        <div id="terms"></div>
+        <div class="top"><span class="key real">Real</span><span class="key gold">Suma + media</span><output id="explained" class="gold" title="Variación explicada en los 12 769 pares"></output></div>
+        <svg id="slice" viewBox="0 0 670 280" class="plot drag" role="img" aria-label="Corte por el eje seleccionado"></svg>
+        <div class="readouts"><span id="sliceName"></span><output id="prediction" class="gold"></output></div>
+        <label class="slider"><i>x</i><input id="sliceToken" type="range" min="0" max="112"><output id="sliceTokenVal"></output></label>
+      </div>
+    </div>
+    <p class="hint">Pulsa una fórmula para quitar su onda. Elige <i>x</i> o <i>y</i> arriba para cambiar el corte.</p>
+  </section>
+
+  <section id="salida" hidden>
+    <div class="two scores">
+      <figure>
+        <div class="top score-tools">
+          <div id="dimensions" role="group" aria-label="Vista del vector de salida">
+            <button data-view="2d" aria-label="Mapa 2D">2D</button>
+            <button data-view="full" aria-label="Superficie 3D completa" title="Superficie completa">3D</button>
+            <button data-view="3d" aria-label="Corte 3D" title="Aislar la cresta">Corte 3D</button>
+          </div>
+          <span class="label" id="scoreType">Logit real</span>
+          <div class="choices" id="classes"><button data-class="65">65</button><button data-class="112">112</button></div>
+          <output id="score65"></output>
+        </div>
+        <canvas class="drag" id="map" width="960" height="860" aria-label="Mapa del vector de salida"></canvas>
+      </figure>
+      <figure>
+        <div id="profile" class="choices">
+          <button data-profile="x">Corte en <i>x</i></button>
+          <button data-profile="y">Corte en <i>y</i></button>
+          <button data-profile="classes">113 respuestas</button>
+        </div>
+        <div class="top"><span id="scoreLabel" class="label"></span><output id="fit65"></output><output class="gold" id="winner"></output></div>
+        <svg id="scorePlot" class="plot" viewBox="0 0 670 280" role="img"></svg>
+        <div class="examples">
+          <button data-pair="20,45">20 + 45</button>
+          <button data-pair="106,72">106 + 72</button>
+          <button data-pair="112,3">112 + 3</button>
+        </div>
+        <label class="lock"><input type="checkbox" id="lock">Conservar la suma módulo 113</label>
+        <label class="slider"><i>x</i><input id="slideX" type="range" min="0" max="112"><output id="slideXVal"></output></label>
+      </figure>
+    </div>
+    <p class="hint" id="scoreHint"></p>
+  </section>
+
+  <section id="entrenamiento" hidden>
+    <div class="two train">
+      <figure>
+        <div class="top"><span class="label">Cuatro ondas de E₁</span><output class="gold" id="power"></output></div>
+        <svg id="trainingPlot" class="plot" viewBox="0 0 670 280" role="img" aria-label="Primera coordenada por token en esta época y sus cuatro componentes"></svg>
+        <div class="legend"><span class="key real">Peso real</span><span class="key gold">Reconstrucción</span></div>
+      </figure>
+      <figure id="trainingSurface">
+        <div class="top"><span class="label">Logit de 65</span></div>
+        <canvas width="113" height="113" id="trainingMap" aria-label="Puntuaciones de la clase 65 durante el entrenamiento"></canvas>
+        <figcaption class="legend">Color relativo a la época</figcaption>
+      </figure>
+      <figure>
+        <div class="top"><span class="label">Aciertos</span><output id="epoch"></output></div>
+        <svg id="accuracy" class="plot drag" viewBox="0 0 670 280" role="img" aria-label="Aciertos de entrenamiento y prueba por época"></svg>
+        <div class="legend"><span class="key sky" id="trainValue"></span><span class="key gold" id="testValue"></span></div>
+      </figure>
+    </div>
+    <div class="timeline">
+      <button id="play">▶ Recorrer</button>
+      <input id="time" type="range" min="0" max="29" value="0" aria-label="Época de entrenamiento">
+      <div class="choices" id="milestones" role="group" aria-label="Ir a una época"></div>
+    </div>
+    <p class="hint" id="progress"></p>
+  </section>
+
+  <footer>
+    <details id="explanation">
+      <summary>Cómo se calculó</summary>
+      <p id="method"></p>
+      <a href="https://arxiv.org/abs/2301.05217" target="_blank" rel="noopener noreferrer">Nanda et al. · 2023 ↗</a>
+    </details>
+    <a id="next"></a>
+  </footer>
+</main>
+<script src="training-data.js"></script>
+<script src="logits-data.js"></script>
+<script src="../grokking-visualizer/surface.js"></script>
+<script src="../grokking-visualizer/activation_surfaces_seed_0.js"></script>
+<script src="fourier.js"></script>
+<script src="ridge.js"></script>
+<script src="terrain.js"></script>
+<script src="repaso.js"></script>
+</body>
+</html>

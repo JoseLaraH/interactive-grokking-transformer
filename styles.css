@@ -2075,3 +2075,7 @@
         grid-template-columns: 1fr 1fr;
       }
     }
+
+input[type=number] { appearance: textfield; -moz-appearance: textfield; text-align: center; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

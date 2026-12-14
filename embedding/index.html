@@ -522,9 +522,12 @@
       <header>
         <div>
           <div class="eyebrow">Token embedding · Primera dimensión</div>
-          <h1>Evolución del embedding de <i>x</i></h1>
+          <h1>Evolución del embedding de <i id="axis-name">x</i></h1>
         </div>
-        <button id="embedding-empty-back" class="empty-view-back" type="button">VOLVER</button>
+        <div class="embedding-links">
+          <button id="embedding-empty-back" class="empty-view-back" type="button">VOLVER</button>
+          <a id="wave-review" href="repaso.html">Ver ondas →</a>
+        </div>
       </header>
       <div class="explorer-flow">
         <div class="matrix-panel">
@@ -546,7 +549,7 @@
           <div class="curve-heading">
             <div role="group" aria-label="Lectura a través de los tokens">
               <button type="button" aria-pressed="true" id="real">Real</button>
-              <button type="button" aria-pressed="false" id="mean" title="Media circular de x y sus dos vecinos a cada lado">Media móvil · 5</button>
+              <button type="button" aria-pressed="false" id="mean" title="Media circular del token y sus dos vecinos a cada lado">Media móvil · 5</button>
             </div>
             <output id="embedding-curve-readout"></output>
           </div>
@@ -558,11 +561,11 @@
             <circle id="embedding-curve-marker" r="5"></circle>
           </svg>
           <div class="x-control">
-            <label for="embedding-x-number"><i>x</i> =</label>
-            <input id="embedding-x-number" type="number" min="0" max="112" value="0">
+            <button type="button" data-track="x" aria-label="Recorrer x"><i>x</i> =</button>
+            <input id="embedding-x-number" aria-label="Valor de x" type="number" min="0" max="112" value="0">
             <input id="embedding-x-range" aria-label="Token x" type="range" min="0" max="112" value="0">
-            <label for="embedding-y-number"><i>y</i> =</label>
-            <input id="embedding-y-number" type="number" min="0" max="112" value="112" title="Y cambia la entrada. La curva depende solo de X.">
+            <button type="button" data-track="y" aria-label="Recorrer y"><i>y</i> =</button>
+            <input id="embedding-y-number" aria-label="Valor de y" type="number" min="0" max="112" value="112">
           </div>
         </article>
       </div>

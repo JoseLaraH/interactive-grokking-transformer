@@ -138,6 +138,9 @@ const svgNamespace = "http://www.w3.org/2000/svg";
     const realPath = document.querySelector("#real-path");
     const meanPath = document.querySelector("#mean-path");
     let embeddingExplorerY = 112;
+    let embeddingExplorerX = 0;
+    let tracked = "x";
+    const selectedInput = () => tracked === "x" ? embeddingExplorerX : embeddingExplorerY;
     let showMean = false;
     const chartX = x => 54 + x * 620 / 112;
     const chartY = value => 142 - value * 420;
@@ -215,10 +218,10 @@ const svgNamespace = "http://www.w3.org/2000/svg";
 
     function chooseStyle(style) {
       columnStyles[mode()] = style;
-      renderEmbeddingRows(Number(embeddingXRange.value));
+      renderEmbeddingRows(selectedInput());
     }
     document.querySelector("#compare-styles").addEventListener("click", () => {
-      const x = Number(embeddingXRange.value);
+      const x = selectedInput();
       const rows = visibleRows();
       document.querySelector("#style-title").textContent = showMean ? "Media móvil · 5" : "Primera dimensión de E";
       styleOptions.innerHTML = styles.map((name, index) => `
@@ -249,8 +252,8 @@ const svgNamespace = "http://www.w3.org/2000/svg";
         return;
       }
       const {axis, token} = cell.dataset;
-      if (axis === "y") embeddingExplorerY = Number(token);
-      setEmbeddingExplorerToken(axis === "x" ? token : embeddingXRange.value);
+      tracked = axis;
+      setEmbeddingExplorerToken(token);
       if (event.type === "keydown") {
         explorerInput.querySelector(`[data-axis="${axis}"][data-token="${token}"]`).focus();
       }
@@ -274,18 +277,30 @@ const svgNamespace = "http://www.w3.org/2000/svg";
     meanPath.setAttribute("d", curvePath(means));
 
     function setEmbeddingExplorerToken(rawValue) {
-      const x = Math.max(0, Math.min(112, Number.parseInt(rawValue, 10) || 0));
-      const value = (showMean ? means : tokens)[x];
-      embeddingXRange.value = embeddingXNumber.value = x;
+      const token = Math.max(0, Math.min(112, Math.trunc(Number(rawValue)) || 0));
+      if (tracked === "x") embeddingExplorerX = token;
+      else embeddingExplorerY = token;
+      const value = (showMean ? means : tokens)[token];
+      embeddingXRange.value = token;
+      embeddingXNumber.value = embeddingExplorerX;
       embeddingYNumber.value = embeddingExplorerY;
-      embeddingCurveReadout.textContent = (showMean ? "Media" : "E₁") + "(" + x + ") = " + format(value);
-      embeddingCurveGuide.setAttribute("x1", chartX(x));
-      embeddingCurveGuide.setAttribute("x2", chartX(x));
-      embeddingCurveMarker.setAttribute("cx", chartX(x));
+      document.querySelector("#axis-name").textContent = tracked;
+      embeddingXRange.setAttribute("aria-label", "Token " + tracked);
+      chart.setAttribute("aria-label", "Primera dimensión del embedding según " + tracked);
+      document.querySelectorAll("[data-track]").forEach(b => b.setAttribute("aria-pressed", b.dataset.track === tracked));
+      document.querySelector("#wave-review").search = `?x=${embeddingExplorerX}&y=${embeddingExplorerY}&axis=${tracked}`;
+      embeddingCurveReadout.textContent = (showMean ? "Media" : "E₁") + "(" + token + ") = " + format(value);
+      embeddingCurveGuide.setAttribute("x1", chartX(token));
+      embeddingCurveGuide.setAttribute("x2", chartX(token));
+      embeddingCurveMarker.setAttribute("cx", chartX(token));
       embeddingCurveMarker.setAttribute("cy", chartY(value));
       syncExplorerInputs();
-      renderEmbeddingRows(x);
+      renderEmbeddingRows(token);
     }
+    document.querySelectorAll("[data-track]").forEach(b => b.onclick = () => {
+      tracked = b.dataset.track;
+      setEmbeddingExplorerToken(selectedInput());
+    });
     function selectCurve(useMean) {
         showMean = useMean;
         real.setAttribute("aria-pressed", !showMean);
@@ -599,12 +614,14 @@ const svgNamespace = "http://www.w3.org/2000/svg";
       window.setTimeout(() => outputTrigger.focus(), 520);
     }
 
-    function openEmbeddingEmptyView() {
+    function openEmbeddingEmptyView(initial = {}) {
       const selectedX = tokenValueByRow.get(selectedTokenRows.get("92"));
       const selectedY = tokenValueByRow.get(selectedTokenRows.get("119.5"));
       selectCurve(false);
-      embeddingExplorerY = selectedY ?? 112;
-      setEmbeddingExplorerToken(selectedX ?? 0);
+      embeddingExplorerY = initial.y ?? selectedY ?? 112;
+      embeddingExplorerX = initial.x ?? selectedX ?? 0;
+      tracked = initial.axis === "y" ? "y" : "x";
+      setEmbeddingExplorerToken(selectedInput());
       document.body.classList.add("embedding-empty-open");
       embeddingEmptyView.setAttribute("aria-hidden", "false");
       window.setTimeout(() => embeddingEmptyBack.focus(), 520);
@@ -612,7 +629,7 @@ const svgNamespace = "http://www.w3.org/2000/svg";
 
     // Reuse the two outer ellipsis rows for inputs outside the menu's fixed rows.
     function syncExplorerInputs() {
-      const values = [Number(embeddingXRange.value), embeddingExplorerY];
+      const values = [embeddingExplorerX, embeddingExplorerY];
       const extraRows = ["238", "262"];
       extraRows.forEach(row => tokenValueByRow.delete(row));
       const rowFor = new Map([...tokenValueByRow].map(([row, token]) => [token, row]));
@@ -681,7 +698,7 @@ const svgNamespace = "http://www.w3.org/2000/svg";
 
     outputTrigger.addEventListener("click", openLogitView);
     logitBack.addEventListener("click", closeLogitView);
-    embeddingNext.addEventListener("click", openEmbeddingEmptyView);
+    embeddingNext.addEventListener("click", () => openEmbeddingEmptyView());
     embeddingNext.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
@@ -692,21 +709,22 @@ const svgNamespace = "http://www.w3.org/2000/svg";
     embeddingXRange.addEventListener("input", () => {
       setEmbeddingExplorerToken(embeddingXRange.value);
     });
-    embeddingXNumber.addEventListener("input", () => {
-      if (embeddingXNumber.value !== "") setEmbeddingExplorerToken(embeddingXNumber.value);
-    });
-
-    embeddingXNumber.addEventListener("change", () => setEmbeddingExplorerToken(embeddingXNumber.value || embeddingXRange.value));
-    embeddingYNumber.addEventListener("input", () => {
-      if (embeddingYNumber.value === "") return;
-      embeddingExplorerY = Math.max(0, Math.min(112, Math.trunc(embeddingYNumber.valueAsNumber)));
-      setEmbeddingExplorerToken(embeddingXRange.value);
-    });
-    embeddingYNumber.addEventListener("blur", () => { embeddingYNumber.value = embeddingExplorerY; });
-    embeddingXNumber.addEventListener("blur", () => { embeddingXNumber.value = embeddingXRange.value; });
+    for (const [axis, field] of [["x", embeddingXNumber], ["y", embeddingYNumber]]) {
+      field.oninput = () => {
+        if (!field.value) return;
+        tracked = axis;
+        setEmbeddingExplorerToken(field.value);
+      };
+      field.onblur = () => { field.value = axis === "x" ? embeddingExplorerX : embeddingExplorerY; };
+    }
     if (location.hash === "#embedding") {
       enterEmbeddingFocus();
-      openEmbeddingEmptyView();
+      const query = new URLSearchParams(location.search);
+      const param = key => {
+        const value = Number(query.get(key));
+        return query.has(key) && Number.isInteger(value) && value >= 0 && value < 113 ? value : undefined;
+      };
+      openEmbeddingEmptyView({x: param("x"), y: param("y"), axis: query.get("axis")});
     }
 
     trigger.addEventListener("click", enterEmbeddingFocus);

@@ -262,6 +262,9 @@
         width: 42px;
       }
     }
+    input[type=number] { appearance: textfield; -moz-appearance: textfield; text-align: center; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   </style>
 </head>
 <body>
@@ -346,6 +349,7 @@
     <div class="readout-content" id="readoutContent"></div>
   </section>
 
+  <script src="surface.js"></script>
   <script src="activation_surfaces_seed_0.js"></script>
   <script>
     const canvas = document.querySelector("#heatmap");
@@ -398,21 +402,8 @@
     const span = max - min || 1;
     const zAbsMax = Math.ceil(Math.max(Math.abs(min), Math.abs(max)));
 
-    function palette(t) {
-      const stops = [
-        [10, 18, 88],
-        [24, 111, 177],
-        [26, 205, 138],
-        [232, 218, 70],
-      ];
-      const x = Math.max(0, Math.min(1, t)) * (stops.length - 1);
-      const i = Math.floor(x);
-      const f = x - i;
-      const a = stops[i];
-      const b = stops[Math.min(stops.length - 1, i + 1)];
-      const rgb = a.map((value, index) => Math.round(value + (b[index] - value) * f));
-      return `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-    }
+    const palette = Surface.palette;
+    const drawXY = Surface.project(values.flat());
 
     function clamp(value, maxValue) {
       const parsed = Number.parseInt(value, 10);
@@ -637,6 +628,13 @@
 
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
+      if (view3d.open) draw3D(layout, selectedX, selectedY);
+      else drawXY(ctx, layout, selectedX, selectedY, zoom);
+      updateReadout(selectedX, selectedY);
+    }
+
+    function draw3D(layout, selectedX, selectedY) {
+      const {cell} = layout;
       const tiles = [];
       for (let x = 0; x < modulus; x += 1) {
         for (let y = 0; y < modulus; y += 1) {
@@ -700,6 +698,9 @@
       ctx.fill();
       ctx.stroke();
 
+    }
+
+    function updateReadout(selectedX, selectedY) {
       const currentSum = selectedX + selectedY;
       const currentResult = currentSum % modulus;
       xText.textContent = selectedX;
@@ -902,10 +903,13 @@
 
     xRange.addEventListener("input", () => setPoint(xRange.value, yRange.value, "x"));
     yRange.addEventListener("input", () => setPoint(xRange.value, yRange.value, "y"));
-    xNumber.addEventListener("input", () => setPoint(xNumber.value, yNumber.value, "x"));
-    yNumber.addEventListener("input", () => setPoint(xNumber.value, yNumber.value, "y"));
+    xNumber.addEventListener("input", () => { if (xNumber.value !== "") setPoint(xNumber.value, yNumber.value, "x"); });
+    xNumber.addEventListener("blur", draw);
+    yNumber.addEventListener("input", () => { if (yNumber.value !== "") setPoint(xNumber.value, yNumber.value, "y"); });
+    yNumber.addEventListener("blur", draw);
     sumRange.addEventListener("input", () => setSum(sumRange.value));
-    sumNumber.addEventListener("input", () => setSum(sumNumber.value));
+    sumNumber.addEventListener("input", () => { if (sumNumber.value !== "") setSum(sumNumber.value); });
+    sumNumber.addEventListener("blur", draw);
     lockSum.addEventListener("change", () => {
       const currentX = clamp(xRange.value, 112);
       const currentY = clamp(yRange.value, 112);

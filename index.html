@@ -7,6 +7,18 @@
   <link rel="stylesheet" href="styles.css">
   <style>
     /* The review lives here so the original pipeline and its shared assets stay reusable. */
+    .review-link {
+      display: block;
+      width: max-content;
+      margin: 12px auto 0;
+      padding: 10px 8px;
+      font: 700 12px "Trebuchet MS", Verdana, sans-serif;
+      letter-spacing: .08em;
+      text-decoration: none;
+      color: var(--ink);
+      border-bottom: 1px solid var(--ink-dim);
+    }
+    .review-link:hover { color: var(--accent); }
     .lesson {
       --paper: #e4d2a6;
       --muted: #aea183;
@@ -697,6 +709,7 @@
         </g>
       </svg>
     </section>
+    <a class="review-link" id="review-direct" href="embedding/repaso.html">Ondas y grokking →</a>
   </main>
   <!-- Retain app.js targets for the original pipeline; the linked review replaces these views. -->
   <div id="lesson-legacy" hidden inert>
@@ -704,7 +717,6 @@
     <button id="embedding-empty-back" class="empty-view-back" type="button">VOLVER</button>
     <div class="embedding-explorer-shell">
       <header class="embedding-explorer-header">
-        <a href="embedding/index.html#embedding" style="color: var(--accent)">Explorar pesos reales / Explore trained weights</a>
         <p>TOKEN EMBEDDING · FILA 1</p>
         <h1>Evolución del embedding de fila 1</h1>
         <span>Recorre los valores de x para observar cómo cambia el vector de embedding asociado.</span>
@@ -991,6 +1003,8 @@
             <figcaption data-es="Arrastra el punto o haz clic en la curva. El eje recorre tokens, no épocas de entrenamiento." data-en="Drag the point or click the curve. The axis runs through tokens, not training epochs.">Arrastra el punto o haz clic en la curva. El eje recorre tokens, no épocas de entrenamiento.</figcaption>
           </figure>
         </div>
+        <p><a id="review-trained" href="embedding/index.html#embedding" data-es="Explorar pesos reales →" data-en="Explore trained weights (ES) →">Explorar pesos reales →</a>
+          · <a id="review-waves" href="embedding/repaso.html" data-es="Ondas y grokking →" data-en="Waves and grokking (ES) →">Ondas y grokking →</a></p>
         <div class="lesson-insight">
           <div><p class="lesson-kicker" data-es="La conexión con el video" data-en="The connection to the video">La conexión con el video</p>
             <h2 data-es="De las ondas al círculo" data-en="From waves to a circle">De las ondas al círculo</h2>
@@ -1205,6 +1219,9 @@
       $("lesson-dimensions").innerHTML = visibleDimensions.map((d) =>
         `${d === 126 ? '<span aria-hidden="true">⋮</span>' : ""}<button type="button" data-lesson-dimension="${d}"><i></i>d${d + 1}</button>`).join("");
       function renderEmbedding() {
+        const query = `?x=${state.x}&y=${state.y}`;
+        $("review-trained").href = "embedding/index.html" + query + "#embedding";
+        $("review-waves").href = "embedding/repaso.html" + query;
         const rows = [...new Set([0, 1, 2, state.x, state.y])].filter((n) => n !== 112).sort((a, b) => a - b);
         rows.push("⋮", 112, "=");
         const frameHeight = rows.length * 27 + 15;
@@ -1410,6 +1427,16 @@
         lab.scrollTop = 0;
         $("lesson-title").focus({ preventScroll: true });
       }
+      function syncReviewLink() {
+        const x = tokenValueByRow.get(selectedTokenRows.get("92")) ?? 112;
+        const y = tokenValueByRow.get(selectedTokenRows.get("119.5")) ?? 3;
+        $("review-direct").href = `embedding/repaso.html?x=${x}&y=${y}`;
+        $("review-direct").textContent = tr("Ondas y grokking →", "Waves and grokking (ES) →");
+      }
+      syncReviewLink();
+      languageButtons.forEach(button => button.addEventListener("click", syncReviewLink));
+      $("review-direct").addEventListener("click", syncReviewLink);
+
       function open(page, opener) {
         const sourceX = tokenValueByRow.get(selectedTokenRows.get("92"));
         const sourceY = tokenValueByRow.get(selectedTokenRows.get("119.5"));

@@ -637,6 +637,22 @@
       margin-bottom: clamp(24px, 6vh, 72px);
     }
     .embedding-explorer-shell .empty-view-back { position: static; border-width: 1px; }
+    .embedding-links { display: flex; align-items: center; gap: 20px; }
+    #wave-review {
+      font: 700 12px "Trebuchet MS", Verdana, sans-serif;
+      letter-spacing: .08em;
+      text-decoration: none;
+      text-transform: uppercase;
+      color: var(--ink);
+      white-space: nowrap;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--ink-dim);
+    }
+    #wave-review:hover { color: var(--accent); }
+    @media(max-width: 680px) {
+      .embedding-links { flex-direction: column; gap: 5px; }
+      #wave-review { font-size: 10px; }
+    }
     .eyebrow, .curve button {
       font: 700 clamp(11px, 1vw, 14px) "Trebuchet MS", Verdana, sans-serif;
       letter-spacing: .1em;
@@ -785,3 +801,19 @@
       .explorer-flow { gap: 10px; }
       #embedding-curve { margin: 12px 0 6px; }
     }
+
+input[type=number] { appearance: textfield; -moz-appearance: textfield; text-align: center; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .curve .x-control [data-track] {
+      font: inherit;
+      letter-spacing: 0;
+      text-transform: none;
+      padding: 3px 0;
+      margin: 0;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+    .curve .x-control [data-track][aria-pressed=true] { border-bottom-color: var(--accent); }
+    .curve .x-control [data-track][aria-pressed=true] + input { border-color: var(--accent); }
